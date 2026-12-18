@@ -152,7 +152,7 @@ function RestCard({ r, onOpen }: { r: R; onOpen: () => void }) {
   )
 }
 
-function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { date: string; blockId: string; slot: 'lunch' | 'dinner' } }) {
+export function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { date: string; blockId: string; slot: 'lunch' | 'dinner' } }) {
   const me = useMe()
   const days = useDays()
   const [, go] = useLocation()
@@ -195,7 +195,7 @@ function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { d
           <Fact label={tr('Dress')}>{r.dress}</Fact>
           <Fact label={tr('Feel')}>{[r.vibe === 'lively' ? tr('Lively') : r.vibe === 'quiet' ? tr('Quiet') : r.vibe === 'mixed' ? tr('Mixed') : '', r.terrace ? tr('terrace') : '', r.fondue ? tr('fondue') : ''].filter(Boolean).join(', ')}</Fact>
         </div>
-        <Tbc items={r.tbc} />
+        {admin && <Tbc items={r.tbc} />}
 
         <p className="font-bold mt-5 mb-2">{tr('Booking')}</p>
         {tasks.length === 0 && <p className="text-ink2">{tr('An idea for now. Choose it for a day and it joins the booking tracker.')}</p>}
@@ -220,7 +220,7 @@ function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { d
         <p className="font-bold mt-6 mb-2">{tr('Family vote')}</p>
         <VoteBar target={r.id} />
         <div className="mt-3"><Comments target={r.id} placeholder={tr('Say what you think')} /></div>
-        <Sources src={r.src} checked={r.checked} />
+        {admin && <Sources src={r.src} checked={r.checked} />}
       </Sheet>
       {cur && <TaskSheet id={cur.id} book={cur.book} onClose={() => setTask(null)} />}
     </>

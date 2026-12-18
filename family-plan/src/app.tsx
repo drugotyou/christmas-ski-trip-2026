@@ -29,7 +29,7 @@ import { tr } from './i18n'
 const TABS = [
   { to: '/', id: 'today', label: tr('Today'), icon: 'sun' },
   { to: '/days', id: 'days', label: tr('Days'), icon: 'days' },
-  { to: '/eat', id: 'eat', label: tr('Eat and Do'), icon: 'eat' },
+  { to: '/eat', id: 'eat', label: tr('Eat'), icon: 'eat' },
   { to: '/family', id: 'family', label: tr('Family'), icon: 'family' },
 ]
 const MORE = [
@@ -119,6 +119,7 @@ function Shell() {
         </Switch>
       </main>
       <nav className="tabbar fixed bottom-0 inset-x-0 z-40 safe-b noprint" aria-label={tr('Main')}>
+        {isAdmin(me) ? (
         <div className="mx-auto max-w-[34rem] grid grid-cols-[1fr_1fr_auto_1fr_1fr] items-end px-1">
           {TABS.slice(0, 2).map((t) => <Tab key={t.to} {...t} on={active(t.to)} />)}
           <div className="grid place-items-center px-1 pb-1">
@@ -129,6 +130,11 @@ function Shell() {
           </div>
           {TABS.slice(2).map((t) => <Tab key={t.to} {...t} on={active(t.to)} badge={t.to === '/family' ? <ChatBadge /> : undefined} />)}
         </div>
+        ) : (
+        <div className="mx-auto max-w-[34rem] grid grid-cols-4 items-end px-1">
+          {TABS.map((t) => <Tab key={t.to} {...t} on={active(t.to)} badge={t.to === '/family' ? <ChatBadge /> : undefined} />)}
+        </div>
+        )}
       </nav>
       <ActionSheet open={sheet} onClose={() => setSheet(false)} />
     </>
@@ -138,9 +144,9 @@ function Shell() {
 function Tab({ to, id, label, icon, on, badge }: { to: string; id: string; label: string; icon: string; on: boolean; badge?: React.ReactNode }) {
   return (
     <Link href={to} aria-current={on ? 'page' : undefined} data-testid={`tab-${id}`}
-      className={`press relative flex flex-col items-center justify-center gap-0.5 min-h-[3.7rem] pt-1.5 pb-1 ${on ? 'text-pine' : 'text-ink'}`}>
-      <span className="tabicon" data-on={on || undefined}><Icon name={icon} size={25} stroke={on ? 2.5 : 1.9} /></span>
-      <span className={`text-[13px] whitespace-nowrap leading-none ${on ? 'font-extrabold' : 'font-semibold'}`}>{label}</span>
+      className={`press relative flex flex-col items-center justify-center gap-0.5 min-h-[3.7rem] pt-1.5 pb-1 ${on ? 'text-pine' : 'text-ink2'}`}>
+      <span className="tabicon" data-on={on || undefined}><Icon name={icon} size={24} stroke={1.6} /></span>
+      <span className={`text-[13px] whitespace-nowrap leading-none ${on ? 'font-semibold' : 'font-normal'}`}>{label}</span>
       {badge}
     </Link>
   )

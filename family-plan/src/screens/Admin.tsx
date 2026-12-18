@@ -14,6 +14,9 @@ export function Admin() {
   const now = useNow()
   const day = days.find((d) => d.date === focusDate(days, now.date))
   const links = [
+    { to: '/eat-all', label: tr('All restaurants'), sub: tr('The full list, ideas included') },
+    { to: '/do', label: tr('All activities'), sub: tr('The full list, ideas included') },
+    { to: '/family', label: tr('People and invites'), sub: tr('Status, sober driver, codes') },
     { to: '/book', label: tr('Book'), sub: tr('Every call and click, with who does it and by when') },
     { to: '/money', label: tr('Money'), sub: tr('Budget, who paid, settle up') },
     { to: '/advisor', label: tr('Advisor'), sub: tr('Daily advice, replans, what to cut') },

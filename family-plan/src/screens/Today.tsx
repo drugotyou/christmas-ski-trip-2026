@@ -8,7 +8,7 @@ import { daysBetween, dur, hm } from '../lib/time'
 import { currentBlock, endOf, leaveAt, nextBlock, travelMin } from '../lib/timeline'
 import { isAdmin } from '../sync/permissions'
 import { useApp, useDocs, useMe } from '../sync/store'
-import type { Day } from '../sync/types'
+import type { Block, Day } from '../sync/types'
 import { LiveLinks, MemberAvatar, SyncPill } from '../ui/bits'
 import { ArtTile } from '../ui/art'
 import { Icon, typeColor } from '../ui/kit'
@@ -22,25 +22,22 @@ function NowNext({ day, nowMin, isToday }: { day: Day; nowMin: number; isToday: 
   const live = cur && nowMin < Math.max(endOf(cur), cur.start + 1) ? cur : undefined
   const nxt = isToday ? nextBlock(day.blocks, nowMin) : nextBlock(day.blocks, -1)
   if (!live && !nxt) return null
+  const card = (b: Block, label: React.ReactNode) => (
+    <div className="card p-6">
+      <p className="text-ink2 text-[0.875rem]">{label}</p>
+      <div className="flex items-center gap-3 mt-2 text-[1.375rem] num">
+        <span>{b.label ?? hm(b.start)}</span>
+        <i className="flex-1 h-px bg-line" />
+        {b.dur > 0 && <span>{hm(endOf(b))}</span>}
+      </div>
+      <p className="text-[1.0625rem] font-medium mt-3 leading-snug">{b.title}</p>
+      {travelMin(b) > 0 && <p className="text-ink2 text-[0.875rem] mt-1">{tr('Leave by')} <span className="num">{hm(leaveAt(b))}</span></p>}
+    </div>
+  )
   return (
-    <div className="mx-4 card overflow-hidden" data-testid="now-next">
-      {live && (
-        <div className="p-4 flex gap-3 items-center" style={typeColor(live.type)}>
-          <div className="min-w-0">
-            <p className="font-bold text-[0.95rem]" style={{ color: 'var(--tc)' }}>{tr('Now')}{live.dur ? <>{tr(', until')} <span className="num">{hm(endOf(live))}</span></> : null}</p>
-            <p className="font-bold text-[1.22rem] leading-snug">{live.title}</p>
-          </div>
-        </div>
-      )}
-      {nxt && (
-        <div className={`p-4 flex gap-3 items-center ${live ? 'border-t border-line' : ''}`} style={typeColor(nxt.type)}>
-          <div className="min-w-0">
-            <p className="font-bold text-[0.95rem] text-ink2">{isToday ? <>{tr('Next at')} <span className="num">{nxt.label ?? hm(nxt.start)}</span>{nxt.start - nowMin > 0 && nxt.start - nowMin < 600 ? tr(', in {0}', { 0: dur(nxt.start - nowMin) }) : ''}</> : <>{tr('First up at')} <span className="num">{nxt.label ?? hm(nxt.start)}</span></>}</p>
-            <p className="font-bold text-[1.12rem] leading-snug">{nxt.title}</p>
-            {travelMin(nxt) > 0 && <p className="text-[0.95rem] font-semibold" style={{ color: 'var(--t-drive)' }}>{tr('Leave by')} <span className="num">{hm(leaveAt(nxt))}</span></p>}
-          </div>
-        </div>
-      )}
+    <div className="mx-6 space-y-4" data-testid="now-next">
+      {live && card(live, tr('Now'))}
+      {nxt && card(nxt, isToday ? <>{tr('Next at')} <span className="num">{nxt.label ?? hm(nxt.start)}</span>{nxt.start - nowMin > 0 && nxt.start - nowMin < 600 ? tr(', in {0}', { 0: dur(nxt.start - nowMin) }) : ''}</> : tr('First up at'))}
     </div>
   )
 }
@@ -112,31 +109,29 @@ export function Today() {
   return (
     <div data-testid="today">
       <DayHeader day={day} tall>
-        <div className="absolute top-0 inset-x-0 p-3 safe-t flex items-center gap-2">
-          <span className="tag !bg-white/90 !text-[#0f2a20] mt-2" data-testid="trip-when">{when}</span>
-          <span className="flex-1" />
-          <span className="mt-2"><SyncPill /></span>
-          {admin && <Link href="/admin" className="press tag !bg-white/90 !text-[#0f2a20] mt-2 !min-h-[2.5rem] !px-3.5" data-testid="admin-link">{tr('Admin')}</Link>}
-          {me && <Link href="/settings" aria-label={tr('Settings and my profile')} className="press mt-2 rounded-full" style={{ boxShadow: '0 0 0 3px rgb(255 255 255 / 0.9)' }}><MemberAvatar id={me.id} name={me.name} color={me.color} size={40} /></Link>}
+        <div className="flex items-center gap-3 mb-5 min-h-[3rem]">
+          <span className="text-ink2 text-[0.875rem] flex-1" data-testid="trip-when">{when}</span>
+          <SyncPill />
+          {admin && <Link href="/admin" className="press font-semibold text-pine min-h-[3rem] grid place-items-center px-1" data-testid="admin-link">{tr('Admin')}</Link>}
+          {me && <Link href="/settings" aria-label={tr('Settings and my profile')} className="press rounded-full"><MemberAvatar id={me.id} name={me.name} color={me.color} size={36} /></Link>}
         </div>
       </DayHeader>
 
-      <div className="space-y-3.5 mt-4">
+      <div className="space-y-4 mt-6">
         {simple ? <BigNext day={day} nowMin={now.min} isToday={isToday} person={me?.person} onAll={() => setSimple(false)} /> : <>
         <NowNext day={day} nowMin={now.min} isToday={isToday} />
 
-        <div className="mx-4 card divide-y divide-line" data-testid="today-facts">
+        <div className="px-6 pt-4 flex items-center gap-2">
+          <h2 className="serif flex-1">{isToday ? tr('Today, step by step') : tr('The day, step by step')}</h2>
+          {admin && <button type="button" className="btn btn-soft press" onClick={() => setShare(true)} aria-label={tr('Share this day')} data-testid="today-share"><Icon name="share" size={20} /></button>}
+          {admin && <button type="button" className="btn btn-soft press" onClick={() => setAdd(true)} aria-label={tr('Add to this day')} data-testid="today-add"><Icon name="plus" size={20} /></button>}
+        </div>
+        <Timeline day={day} editable={admin} nowMin={isToday ? now.min : undefined} />
+        <div className="mx-6 card divide-y divide-line px-2" data-testid="today-facts">
           {first && <p className="px-4 py-3.5 text-[1.08rem]"><span className="text-ink2">{tr('Leave the house')}</span> <span className="num font-extrabold text-[1.25rem]">{hm(first.type === 'drive' ? first.start : leaveAt(first))}</span></p>}
           {wear && <Link href={`/dress?day=${day.date}`} className="press flex items-center gap-2 px-4 py-3.5 text-[1.08rem]"><span className="flex-1 min-w-0"><span className="text-ink2">{tr('Wear')}</span> <span className="font-bold">{wear}</span></span><Icon name="right" className="text-ink2 shrink-0" /></Link>}
           {trip.links?.weather?.[0] && <a href={trip.links.weather[0].u} target="_blank" rel="noreferrer" className="press flex items-center gap-2 px-4 py-3.5 text-[1.08rem]"><span className="flex-1"><span className="text-ink2">{tr('Weather')}</span> <span className="font-bold">{tr('Open the forecast')}</span></span><Icon name="ext" className="text-ink2 shrink-0" /></a>}
         </div>
-
-        <div className="px-4 pt-2 flex items-center gap-2">
-          <h2 className="serif text-[1.5rem] flex-1">{isToday ? tr('Today, step by step') : tr('The day, step by step')}</h2>
-          <button type="button" className="btn btn-soft press" onClick={() => setShare(true)} aria-label={tr('Share this day')} data-testid="today-share"><Icon name="share" size={20} /></button>
-          {admin && <button type="button" className="btn btn-soft press" onClick={() => setAdd(true)} aria-label={tr('Add to this day')} data-testid="today-add"><Icon name="plus" size={20} /></button>}
-        </div>
-        <Timeline day={day} editable={admin} nowMin={isToday ? now.min : undefined} />
         <SuggestionsCard />
         {admin && <><ConflictsCard day={day} editable /><LastLiftRow day={day} /><ApproveRow day={day} /></>}
         </>}

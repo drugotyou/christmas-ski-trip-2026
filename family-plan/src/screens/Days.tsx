@@ -83,35 +83,34 @@ function DayView({ day, nowMin, current }: { day: Day; nowMin?: number; current:
     <div className="pb-[8rem]">
       <DayHeader day={day} />
       {/* One round plus at the side of the day: add a step (admin) or suggest one (family). */}
-      {current && <button type="button" aria-label={admin ? tr('Add') : tr('Suggest')} disabled={admin && day.locked} data-testid={admin ? 'day-add' : 'day-suggest'}
-        onClick={() => (admin ? setAdd(true) : setIdea(true))}
+      {current && admin && <button type="button" aria-label={tr('Add')} disabled={day.locked} data-testid="day-add"
+        onClick={() => setAdd(true)}
         className="press fixed z-20 right-4 grid place-items-center w-14 h-14 rounded-full bg-ink text-bg disabled:opacity-40" style={{ bottom: 'calc(6.4rem + env(safe-area-inset-bottom, 0px))', boxShadow: 'var(--shadow-lift)' }}>
         <Icon name="plus" size={26} stroke={2.6} />
       </button>}
       <div className="mt-3"><DayMap day={day} /></div>
-      <div className="hscroll noscroll mt-3">
+      {admin && <div className="hscroll noscroll mt-3">
         <button type="button" className="chip press shrink-0" onClick={() => setShare(true)} data-testid="day-share"><Icon name="share" size={18} />{tr('Share')}</button>
-        {admin && (
-          <button type="button" className="chip press shrink-0" aria-pressed={!!day.locked} data-testid="day-lock"
-            onClick={() => { saveDay({ ...day, locked: !day.locked }); toast(day.locked ? tr('Day unlocked.') : tr('Day locked. Nobody can move it by accident.'), 'ok') }}>
-            <Icon name="lock" size={18} />{day.locked ? tr('Locked') : tr('Lock day')}
-          </button>
-        )}
+        <button type="button" className="chip press shrink-0" aria-pressed={!!day.locked} data-testid="day-lock"
+          onClick={() => { saveDay({ ...day, locked: !day.locked }); toast(day.locked ? tr('Day unlocked.') : tr('Day locked. Nobody can move it by accident.'), 'ok') }}>
+          <Icon name="lock" size={18} />{day.locked ? tr('Locked') : tr('Lock day')}
+        </button>
         <button type="button" className="chip press shrink-0" onClick={() => go(`/advisor?day=${day.date}`)}><Icon name="spark" size={18} />{tr('Advisor')}</button>
         <button type="button" className="chip press shrink-0" onClick={() => go(`/family?seg=chat&ch=${day.date}`)} data-testid="day-chat"><Icon name="chat" size={18} />{tr('Day chat')}{chat ? ` ${chat}` : ''}</button>
         <button type="button" className="chip press shrink-0" onClick={() => go(`/dress?day=${day.date}`)}><Icon name="shirt" size={18} />{tr('Wear')}</button>
-      </div>
+      </div>}
+      {/* The family sees the day itself: where it goes and what happens, in order. Planning tools stay with the admins. */}
       <div className="space-y-3.5 mt-3.5">
-        <ConflictsCard day={day} editable={admin} />
-        <SuggestionsCard date={day.date} title={tr('Ideas for this day')} />
-        <LastLiftRow day={day} />
+        {admin && <><ConflictsCard day={day} editable /><SuggestionsCard date={day.date} title={tr('Ideas for this day')} /><LastLiftRow day={day} /></>}
         <Timeline day={day} editable={admin} nowMin={nowMin} />
-        <ApproveRow day={day} />
-        <MoveCard day={day} />
-        <SkiPlanCard day={day} />
-        <DayNotes day={day} />
-        <IdeasCard day={day} editable={admin} />
-        <div className="mx-4"><LiveLinks trip={trip} only={['weather', 'snow', 'lifts']} /></div>
+        {admin && <>
+          <ApproveRow day={day} />
+          <MoveCard day={day} />
+          <SkiPlanCard day={day} />
+          <DayNotes day={day} />
+          <IdeasCard day={day} editable />
+          <div className="mx-4"><LiveLinks trip={trip} only={['weather', 'snow', 'lifts']} /></div>
+        </>}
       </div>
       <ShareSheet day={day} open={share} onClose={() => setShare(false)} />
       <AddBlockSheet day={day} open={add} onClose={() => setAdd(false)} />

@@ -126,7 +126,7 @@ function ActCard({ a, planned, onOpen }: { a: A; planned: boolean; onOpen: () =>
   )
 }
 
-function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
+export function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
   const me = useMe()
   const days = useDays()
   const now = useNow()
@@ -173,7 +173,7 @@ function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
         <Fact label={tr('Drive from Bozel')}>{a.driveMin != null ? tr('About {0} minutes', { 0: a.driveMin }) : undefined}</Fact>
         <Fact label={tr('Dress')}>{a.dress}</Fact>
       </div>
-      <Tbc items={a.tbc} />
+      {admin && <Tbc items={a.tbc} />}
 
       {blocked
         ? <div className="mt-5"><Note kind="warn">{tr('Not on offer for this trip: it is 18 plus and the family does things together.')}</Note></div>
@@ -192,7 +192,7 @@ function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
       <p className="font-bold mt-6 mb-2">{tr('Family vote')}</p>
       <VoteBar target={a.id} />
       <div className="mt-3"><Comments target={a.id} placeholder={tr('Say what you think')} /></div>
-      <Sources src={a.src} checked={a.checked} />
+      {admin && <Sources src={a.src} checked={a.checked} />}
     </Sheet>
   )
 }

@@ -28,8 +28,6 @@ test('installable, and opens with no signal after the first visit', async ({ bro
   await page.reload()
   await expect(page.getByTestId('today')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Easy runs and a first lesson.' })).toBeVisible()
-  await expect(page.locator('.photo-head img').first()).toHaveJSProperty('complete', true)
-  expect(await page.locator('.photo-head img').first().evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
   await page.goto('/days/2026-12-21')
   await expect(page.locator('section[data-date="2026-12-21"]').getByRole('heading', { name: 'The far valley.' })).toBeVisible()
   await page.goto('/')

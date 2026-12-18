@@ -40,7 +40,7 @@ export function Family() {
   const [seg, setSeg] = useState<'people' | 'chat'>(() => (q.get('seg') === 'chat' || q.get('ch') ? 'chat' : 'people'))
   return (
     <div data-testid="family">
-      <PageHead title={tr('Family')} photo={seg === 'chat' ? undefined : 'fireworks'} sub={seg === 'chat' ? undefined : tr('Who is in, who is where, and the link to bring someone else in.')} />
+      <PageHead title={tr('Family')} photo={seg === 'chat' ? undefined : 'fireworks'}  />
       <div className="px-4 mt-1"><Seg label={tr('Section')} value={seg} onChange={setSeg} options={[{ v: 'people', t: tr('People') }, { v: 'chat', t: 'Chat' }]} /></div>
       {seg === 'people' ? <People /> : <Chat initial={q.get('ch') ?? undefined} />}
     </div>
@@ -72,10 +72,10 @@ function People() {
   return (
     <>
       <Section title={tr('Where are you?')}>
-        <div className="hscroll noscroll" role="radiogroup" aria-label={tr('My status')}>
+        {admin && <div className="hscroll noscroll mb-3" role="radiogroup" aria-label={tr('My status')}>
           {STATUSES.map((s) => <Chip key={s} on={mine === s} onClick={() => setStatus(s)}>{s}</Chip>)}
-        </div>
-        <div className="mx-4 mt-3">
+        </div>}
+        <div className="mx-4">
           <button type="button" className="btn btn-soft press w-full" data-testid="share-where" onClick={() => {
             if (!me || !navigator.geolocation) { toast(tr('This phone cannot share its position.'), 'warn'); return }
             navigator.geolocation.getCurrentPosition((pos) => {
@@ -101,7 +101,7 @@ function People() {
         )}
       </Section>
 
-      {today && <div className="mx-4 mt-6 card p-4"><DriverPicker date={today.date} /></div>}
+      {admin && today && <div className="mx-4 mt-6 card p-4"><DriverPicker date={today.date} /></div>}
 
       <Section title={tr('Just ticked')}>
         {recent.length === 0
@@ -119,7 +119,7 @@ function People() {
           )}
       </Section>
 
-      <Section title={tr('Bring someone in')}><InviteCard /></Section>
+      {admin && <Section title={tr('Bring someone in')}><InviteCard /></Section>}
       {admin && <div className="mx-4"><FriendLink /></div>}
       {admin && <Section title={tr('Invite codes')}><Invites /></Section>}
       {edit && <ProfileSheet onClose={() => setEdit(false)} />}

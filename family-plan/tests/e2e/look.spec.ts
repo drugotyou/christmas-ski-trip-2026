@@ -13,16 +13,19 @@ test.describe('a friendlier Today', () => {
     await expect(p.getByTestId('today-facts')).toContainText('Leave the house')
     await expect(p.getByTestId('admin-link')).toHaveCount(0)
     await expect(p.getByTestId('conflicts-card')).toHaveCount(0)
-    // one feed for tables and things to do
+    // Eat shows the tables in the plan, with a quiet vote, and nothing that is still research
     await p.getByTestId('tab-eat').click()
-    await p.getByTestId('kind-spa').click()
-    await expect(p.getByTestId('act-pool')).toBeVisible()
-    // the round plus in the middle opens the shortcuts, and a day has its own plus at the side
-    await p.getByTestId('fab').click()
-    await expect(p.getByTestId('tick-next')).toBeVisible()
-    await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    const table = p.getByTestId('plan-grange')
+    await expect(table).toBeVisible()
+    await table.getByTestId('vote-yes').click()
+    await expect(table.getByTestId('vote-yes')).toContainText('1')
+    await p.getByTestId('kind-booked').click()
+    await expect(p.getByTestId('plan-grange')).toHaveCount(0)
+    // planning tools are for admins: no plus buttons for the family
+    await expect(p.getByTestId('fab')).toHaveCount(0)
     await p.getByTestId('tab-days').click()
-    await expect(p.getByTestId('day-suggest')).toHaveCount(1)
+    await expect(p.getByTestId('day-add')).toHaveCount(0)
+    await expect(p.getByTestId('day-lock')).toHaveCount(0)
     await sis.ctx.close()
   })
 

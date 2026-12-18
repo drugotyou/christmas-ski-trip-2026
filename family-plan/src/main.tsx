@@ -4,6 +4,7 @@ import { App } from './app'
 import { toast } from './lib/bus'
 import { applyTheme } from './lib/theme'
 import { boot } from './sync/store'
+import '@fontsource-variable/inter'
 import './styles.css'
 import { tr } from './i18n'
 

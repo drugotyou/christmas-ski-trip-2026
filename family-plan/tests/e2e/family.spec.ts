@@ -68,12 +68,13 @@ test.describe('family chat', () => {
     await tab(dru.page, 'family')
     await tab(mum.page, 'family')
     await expect(dru.page.getByTestId('member-Mum')).toContainText('online')
-    await mum.page.getByRole('button', { name: 'With Aston' }).click()
-    await expect(dru.page.getByTestId('member-Mum')).toContainText('With Aston')
-
+    // Status buttons and the sober driver are planning tools: admins only.
+    await expect(mum.page.getByRole('button', { name: 'With Aston' })).toHaveCount(0)
+    await expect(mum.page.getByTestId('driver-picker')).toHaveCount(0)
+    await dru.page.getByRole('button', { name: 'With Aston' }).click()
+    await expect(mum.page.getByTestId('member-Dru')).toContainText('With Aston')
     await dru.page.getByTestId('driver-sam').click()
-    await expect(mum.page.getByTestId('driver-sam')).toHaveAttribute('aria-checked', 'true')
-    await expect(mum.page.getByTestId('driver-picker')).toContainText('Set by Dru')
+    await expect(dru.page.getByTestId('driver-sam')).toHaveAttribute('aria-checked', 'true')
 
     await mum.page.getByTestId('edit-profile').click()
     await mum.page.getByTestId('profile-name').fill('Mamma')
@@ -128,7 +129,7 @@ test.describe('the booking friend', () => {
 
   test('the admin gets a separate friend link to share', async ({ browser }) => {
     const dru = await joinAs(browser, 'ADMIN1', 'Dru', 'alex')
-    await dru.page.goto('/eat?seg=brief')
+    await dru.page.goto('/eat-all?seg=brief')
     await dru.page.getByTestId('friend-make').click()
     await expect(dru.page.getByTestId('friend-url')).toContainText('/join/FRIEND1')
     await dru.ctx.close()

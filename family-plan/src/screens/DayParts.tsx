@@ -20,20 +20,11 @@ import { tr } from '../i18n'
 export function DayHeader({ day, tall, children }: { day: Day; tall?: boolean; children?: React.ReactNode }) {
   const approved = useData<{ by: string; at: string }>(`approve:${day.date}`)
   return (
-    <div className={`photo-head ${tall ? 'h-[17.5rem]' : 'h-[13.5rem]'}`}>
-      <img src={`/photos/${day.photo}.webp`} alt="" loading="lazy" />
-      <div className="scrim" />
+    <header className={`px-6 ${tall ? 'pt-3 safe-t' : 'pt-6'}`}>
       {children}
-      <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-        <div className="flex flex-wrap gap-1.5 mb-1.5">
-          <span className="tag !bg-white/90 !text-[#0f2a20]">{day.kicker}</span>
-          {day.locked && <span className="tag !bg-white/90 !text-[#0f2a20]"><Icon name="lock" size={14} />{tr('Locked')}</span>}
-          {approved && <span className="tag !bg-white/90 !text-[#0f2a20]"><Icon name="check" size={14} stroke={3} />{tr('Approved by Dru')}</span>}
-        </div>
-        <p className="font-semibold text-[1.02rem]" style={{ textShadow: '0 1px 8px rgb(0 0 0 / 0.5)' }}>{longDate(day.date)}</p>
-        <h1 className="serif text-[1.72rem]" style={{ textShadow: '0 1px 10px rgb(0 0 0 / 0.55)' }}>{day.title}</h1>
-      </div>
-    </div>
+      <p className="text-ink2 text-[0.875rem]">{longDate(day.date)}{day.locked ? `, ${tr('Locked').toLowerCase()}` : ''}{approved ? `, ${tr('Approved by Dru').toLowerCase()}` : ''}</p>
+      <h1 className="serif mt-2">{day.title}</h1>
+    </header>
   )
 }
 

@@ -159,33 +159,13 @@ export function Empty({ icon = 'snow', title, children }: { icon?: string; title
 }
 
 export function PageHead({ title, sub, back, right, photo }: { title: string; sub?: string; back?: () => void; right?: ReactNode; photo?: string }) {
-  if (photo) {
-    return (
-      <header>
-        <div className="photo-head h-[10.5rem]">
-          <img src={`/photos/${photo}.webp`} alt="" />
-          <div className="scrim" />
-          <div className="absolute top-0 inset-x-0 p-3 safe-t flex items-center gap-2">
-            {back && (
-              <button type="button" onClick={back} aria-label={tr('Back')} className="press grid place-items-center w-12 h-12 mt-1 rounded-full bg-white/90 text-[#0f2a20] shrink-0">
-                <Icon name="left" />
-              </button>
-            )}
-            <span className="flex-1" />
-            {right}
-          </div>
-          <h1 className="serif text-[2.15rem] text-white absolute left-4 right-4 bottom-3" style={{ textShadow: '0 1px 10px rgb(0 0 0 / 0.55)' }}>{title}</h1>
-        </div>
-        {sub && <p className="text-ink2 px-4 mt-3">{sub}</p>}
-      </header>
-    )
-  }
+  void photo
   return (
     <header className="safe-t">
-      <div className="px-4 pt-4 pb-2">
-        <div className="flex items-center gap-3">
+      <div className="px-6 pt-6 pb-2">
+        <div className="flex items-center gap-2">
           {back && (
-            <button type="button" onClick={back} aria-label={tr('Back')} className="press grid place-items-center w-12 h-12 -ml-1 rounded-full bg-surface2 border-2 border-line shrink-0">
+            <button type="button" onClick={back} aria-label={tr('Back')} className="press grid place-items-center w-12 h-12 -ml-3 shrink-0">
               <Icon name="left" />
             </button>
           )}

@@ -301,23 +301,55 @@
 .drivepill[data-done="true"] { opacity: 0.55; text-decoration: line-through; }
 .idearow { border: 2px dashed var(--line); border-radius: 1.15rem; background: transparent; }
 
-/* Clean pass: white page, softer and rounder cards, a quiet dotted line down the day. Our own pine palette and icons. */
+/* Calm system: one sans, light headlines, flat white cards on soft off-white, hairlines, one accent. */
+:root { --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-serif: var(--font-sans); }
 :root:not([data-theme]) {
-  --bg: #ffffff;
-  --surface2: #f0f3f2;
-  --line: #e3e8e6;
-  --shadow: 0 1px 2px rgb(16 42 32 / 0.05), 0 8px 22px rgb(16 42 32 / 0.08);
-  --bar: rgb(255 255 255 / 0.86);
+  --bg: #f4f5f3; --surface: #ffffff; --surface2: #eceeeb; --ink: #16211c; --ink2: #66716c; --line: #e4e7e5;
+  --shadow: none; --shadow-lift: 0 10px 30px rgb(16 42 32 / 0.14); --bar: #ffffff;
 }
-.card { border-radius: 1.6rem; }
-:root:not([data-theme]) .card { border-color: var(--line); }
-.tblock { border-radius: 1.6rem; border-width: 1px; }
-.tblock .typechip { font-size: 0.9rem; }
-.tblock .block-title { font-size: 1.06rem; }
-.tblock .tickbox { width: 3rem; height: 3rem; border-width: 2.5px; }
-.idearow { border-radius: 1.6rem; border-width: 1.5px; }
-.cable { width: 0; background: none; border-left: 2.5px dotted var(--line); }
-:root[data-theme="sun"] .cable { border-left-color: #000; }
-.station { width: 0.95rem; height: 0.95rem; left: 4.13rem; top: 1.25rem; border-width: 3px; }
-.chip { border-width: 1.5px; }
-.field { border-radius: 1.15rem; border-width: 1.5px; }
+:root[data-theme="dark"] {
+  --bg: #0d1110; --surface: #171c1a; --surface2: #1f2523; --ink: #f2f4f3; --ink2: #98a39e; --line: #262d2a;
+  --pine: #7fd0a6; --onpine: #0d1110; --pinesoft: #1f2b26; --shadow: none; --bar: #171c1a;
+}
+html, body { font-family: var(--font-sans); }
+.serif { font-family: var(--font-sans); font-weight: 300; letter-spacing: -0.01em; }
+.font-extrabold, .font-bold { font-weight: 600; }
+.font-semibold { font-weight: 500; }
+h1.serif { font-size: 2.125rem; line-height: 1.15; }
+h2.serif { font-size: 1.25rem; font-weight: 600; letter-spacing: 0; }
+
+.card { border-radius: 1.5rem; box-shadow: none; border: 0; }
+:root[data-theme="sun"] .card { border: 2px solid #000; }
+.idearow { border-radius: 1.5rem; border-width: 1px; }
+.field { border-radius: 1rem; border-width: 1px; }
+.btn { font-weight: 600; border-width: 1px; min-height: 3.25rem; }
+.btn-soft { background: transparent; border-color: var(--line); }
+
+/* Filters and segments are text tabs with a thin underline */
+.chip { border: 0; background: none; border-radius: 0; padding: 0 0.15rem; margin-right: 1.1rem; min-height: 3rem; font-weight: 400; font-size: 1rem; color: var(--ink); }
+.chip[aria-pressed="true"] { background: none; color: var(--pine); box-shadow: inset 0 -2px var(--pine); }
+/* Status is plain text, not a pill */
+.tag { background: none; padding: 0; border-radius: 0; font-weight: 400; font-size: 0.875rem; color: var(--ink2); }
+.tag-pine { background: none; color: var(--pine); }
+.tag-wood { background: none; color: var(--ink2); }
+.tag-warn { background: none; color: var(--warn); }
+
+/* The day is one quiet list: time on the left, hairline between steps, a small tick */
+.cable, .station { display: none; }
+.tblock { background: none; border: 0; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); padding-left: 0 !important; padding-right: 0 !important; }
+.tblock .typechip { font-size: 0.875rem; color: var(--ink2); font-weight: 400; }
+.tblock .typechip span { font-weight: 400; }
+.tblock .block-title { font-size: 1.0625rem; font-weight: 400; }
+.drivepill { background: none; border-radius: 0; border-bottom: 1px solid var(--line); padding: 0.9rem 0; color: var(--ink2); font-size: 1rem; }
+.drivepill .block-title { font-weight: 400; }
+.tickbox, .tblock .tickbox { width: 3rem; height: 3rem; border: 0; background: none; color: var(--pine); position: relative; }
+.tickbox::after, .tickbox[data-pop]::after { content: ''; position: absolute; inset: auto; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1.5px solid var(--ink2); animation: none; display: block; }
+.tickbox::before, .tickbox[data-pop]::before { display: none; }
+.tickbox[data-pop] { animation: none; }
+.tickbox[aria-checked="true"] { background: none; color: var(--pine); }
+.tickbox[aria-checked="true"]::after { display: none; }
+.tblock[data-done="true"] { opacity: 0.55; }
+
+.tabbar { backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 1px solid var(--line); }
+.tabicon, .tabicon[data-on] { background: none; width: auto; height: 1.6rem; }
+.hscroll { padding-left: 1.5rem; padding-right: 1.5rem; scroll-padding: 1.5rem; }
