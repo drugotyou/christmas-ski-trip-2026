@@ -11,9 +11,14 @@ const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${Stri
 const used = new Map<string, number[]>()
 
 Deno.serve(async (req: Request) => {
+  try { return await handle(req) } catch (_e) { console.error('bozel-ask failed'); return json({ error: 'AI_ERROR' }, 500) }
+})
+
+async function handle(req: Request): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
   if (req.method !== 'POST') return json({ error: 'BAD' }, 405)
-  const key = Deno.env.get('ANTHROPIC_API_KEY')
+  // A key pasted from a phone often carries line breaks or spaces: remove them.
+  const key = (Deno.env.get('ANTHROPIC_API_KEY') ?? '').replace(/\s+/g, '')
   if (!key) return json({ error: 'NOT_CONFIGURED' }, 503)
   let body: { token?: string; question?: string; history?: { role: string; content: string }[] }
   try { body = await req.json() } catch { return json({ error: 'BAD' }, 400) }
@@ -90,4 +95,4 @@ ${guides}`.slice(0, 110000)
   const out = await res.json()
   const text = (out.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n').trim()
   return json({ answer: text })
-})
+}
