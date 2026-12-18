@@ -222,7 +222,7 @@
   .tile[data-tone="sun"] { --tone: #d9a514; }
   .tile[data-tone="pine"] { --tone: #1f7a57; }
   .tile-label { position: relative; font-weight: 800; font-size: 1.02rem; }
-  .tile-value { position: relative; font-weight: 800; font-size: 1.3rem; line-height: 1.15; margin-top: 0.15rem; }
+  .tile-value { position: relative; font-weight: 800; font-size: 1.22rem; line-height: 1.15; margin-top: 0.15rem; }
   .tile-sub { position: relative; font-weight: 600; font-size: 0.92rem; line-height: 1.25; max-width: 52%; }
   .tile-art { position: absolute; right: 0.55rem; bottom: 0.55rem; }
   .tile-photo { color: #fff; background: #10261d; }

@@ -74,13 +74,13 @@ export function Bento({ day }: { day: Day }) {
       <Link href="/family?seg=chat" className={`tile press ${cover ? 'tile-photo' : ''}`} data-tone="sky" data-testid="tile-moments">
         {cover && <><img src={cover} alt="" /><span className="scrim" /></>}
         <span className="tile-label">Moments</span>
-        <span className="tile-sub mt-auto">{shots.length ? `${shots.length} ${shots.length === 1 ? 'photo' : 'photos'} from the family` : 'Add the first photo'}</span>
+        <span className="tile-sub mt-auto">{shots.length ? `${shots.length} ${shots.length === 1 ? 'photo' : 'photos'} from the family` : 'Add a photo'}</span>
         {!cover && <span className="tile-art"><ArtTile name="camera" size={62} tone="sky" /></span>}
       </Link>
 
       <Link href={`/advisor?day=${day.date}`} className="tile press" data-tone="wood" data-testid="tile-aston">
         <span className="tile-label">Aston</span>
-        <span className="tile-value">{withAston ? `With ${memberName(withAston.id.slice(7))}` : longAlone ? `Alone ${dur(alone.min)}` : 'With the family'}</span>
+        <span className="tile-value">{withAston ? `With ${memberName(withAston.id.slice(7))}` : longAlone ? `Alone ${dur(alone.min).replace(/ /g, '\u00a0')}` : 'With the family'}</span>
         <span className="tile-sub mt-auto">{longAlone ? `${hm(alone.from)} to ${hm(alone.to)}` : 'Walks are in the plan'}</span>
         <span className="tile-art"><ArtTile name="dog" size={62} tone="wood" /></span>
       </Link>
