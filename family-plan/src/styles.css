@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-line: var(--line);
+  --color-pine: var(--pine);
+  --color-onpine: var(--onpine);
+  --color-pinesoft: var(--pinesoft);
+  --color-wood: var(--wood);
+  --color-woodsoft: var(--woodsoft);
+  --color-warn: var(--warn);
+  --color-warnsoft: var(--warnsoft);
+  --color-danger: var(--danger);
+  --font-serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Georgia, "Noto Serif", serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+/* Snow: cool white, spruce ink, pine and larch wood. */
+:root {
+  --bg: #f1f5f7;
+  --surface: #ffffff;
+  --surface2: #e6edf0;
+  --ink: #0f2a20;
+  --ink2: #3a5046;
+  --line: #d3dde1;
+  --pine: #1f5a41;
+  --onpine: #ffffff;
+  --pinesoft: #e2efe8;
+  --wood: #9a6023;
+  --woodsoft: #f3e6d6;
+  --warn: #7a4b00;
+  --warnsoft: #fdefd3;
+  --danger: #a8261c;
+  --shadow: 0 1px 2px rgb(16 42 32 / 0.06), 0 6px 18px rgb(16 42 32 / 0.07);
+  --shadow-lift: 0 2px 4px rgb(16 42 32 / 0.08), 0 16px 36px rgb(16 42 32 / 0.16);
+  --bar: rgb(255 255 255 / 0.78);
+  --scrim: linear-gradient(180deg, rgb(8 22 17 / 0) 30%, rgb(8 22 17 / 0.78) 100%);
+  --t-home: #9a6023;
+  --t-drive: #51616f;
+  --t-ski: #17639a;
+  --t-lesson: #1f7a52;
+  --t-lunch: #94690a;
+  --t-apres: #c0472b;
+  --t-spa: #0f7a80;
+  --t-activity: #5d7a14;
+  --t-dinner: #8a2a48;
+  --t-sleep: #3b4a85;
+  --tint: 11%;
+  color-scheme: light;
+}
+
+/* Evening: warm dark, easy on the eyes after dinner. */
+:root[data-theme="dark"] {
+  --bg: #0c1411;
+  --surface: #15201b;
+  --surface2: #1e2c25;
+  --ink: #eef4f0;
+  --ink2: #b9c9bf;
+  --line: #2b3b33;
+  --pine: #7fd4a6;
+  --onpine: #072015;
+  --pinesoft: #1b3328;
+  --wood: #e3ad72;
+  --woodsoft: #33261a;
+  --warn: #f3c56b;
+  --warnsoft: #33280f;
+  --danger: #ff9a8f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.35);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.5), 0 18px 40px rgb(0 0 0 / 0.55);
+  --bar: rgb(21 32 27 / 0.8);
+  --t-home: #e3ad72;
+  --t-drive: #a9b8c5;
+  --t-ski: #78bdf0;
+  --t-lesson: #7fd4a6;
+  --t-lunch: #e8c15a;
+  --t-apres: #ff9478;
+  --t-spa: #62d0d6;
+  --t-activity: #b8d66a;
+  --t-dinner: #f092b0;
+  --t-sleep: #a5b3f2;
+  --tint: 16%;
+  color-scheme: dark;
+}
+
+/* Sun: maximum contrast for glare on the slopes. No tints, no blur, heavier rules, bigger type. */
+:root[data-theme="sun"] {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface2: #ffffff;
+  --ink: #000000;
+  --ink2: #000000;
+  --line: #000000;
+  --pine: #003d24;
+  --onpine: #ffffff;
+  --pinesoft: #ffffff;
+  --wood: #5c3300;
+  --woodsoft: #ffffff;
+  --warn: #5a3000;
+  --warnsoft: #fff3c4;
+  --danger: #8f0000;
+  --shadow: none;
+  --shadow-lift: 0 0 0 3px #000;
+  --bar: #ffffff;
+  --t-home: #5c3300;
+  --t-drive: #1f2d3a;
+  --t-ski: #003f7a;
+  --t-lesson: #00502e;
+  --t-lunch: #5e4200;
+  --t-apres: #8a1f00;
+  --t-spa: #004f54;
+  --t-activity: #354d00;
+  --t-dinner: #6b0f30;
+  --t-sleep: #1f2a66;
+  --tint: 0%;
+  font-size: 118.75%;
+}
+
+@layer base {
+  html {
+    font-size: 106.25%;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+    background: var(--bg);
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.45;
+    transition: background-color 240ms ease, color 240ms ease;
+  }
+  input, textarea, select { font-size: max(16px, 1rem); font-family: inherit; color: inherit; }
+  button, a, [role="button"], summary, label.tap {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--pine); outline-offset: 2px; border-radius: 6px; }
+  h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+  .serif { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.015em; line-height: 1.08; font-optical-sizing: auto; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  .card { background: var(--surface); border-radius: 1.25rem; box-shadow: var(--shadow); border: 1px solid transparent; }
+  :root[data-theme="sun"] .card { border: 2px solid #000; }
+  :root[data-theme="dark"] .card { border-color: var(--line); }
+  .hair { border-color: var(--line); }
+
+  /* Press feedback lives on the press, and it is instant. */
+  .press { transition: transform 110ms cubic-bezier(0.2, 0, 0, 1), background-color 110ms, opacity 110ms; }
+  .press:active { transform: scale(0.97); }
+  .press-row:active { background: var(--surface2); }
+
+  .btn { min-height: 3.1rem; padding: 0 1.15rem; border-radius: 999px; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border: 2px solid transparent; font-size: 1rem; }
+  .btn-pine { background: var(--pine); color: var(--onpine); }
+  .btn-soft { background: var(--surface2); color: var(--ink); }
+  .btn-line { background: transparent; border-color: var(--line); color: var(--ink); }
+  .btn-wood { background: var(--wood); color: #fff; }
+  :root[data-theme="dark"] .btn-wood { color: #20160b; }
+  .btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+  .btn:disabled { opacity: 0.45; }
+  :root[data-theme="sun"] .btn-soft, :root[data-theme="sun"] .btn-line { border-color: #000; }
+
+  .chip { min-height: 2.6rem; padding: 0 0.95rem; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); font-weight: 600; font-size: 0.94rem; display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+  .chip[aria-pressed="true"] { background: var(--pine); border-color: var(--pine); color: var(--onpine); }
+  .tag { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.18rem 0.6rem; border-radius: 999px; font-size: 0.88rem; font-weight: 650; background: var(--surface2); color: var(--ink); }
+  :root[data-theme="sun"] .tag { border: 2px solid #000; }
+  .tag-warn { background: var(--warnsoft); color: var(--warn); }
+  .tag-pine { background: var(--pinesoft); color: var(--pine); }
+  .tag-wood { background: var(--woodsoft); color: var(--wood); }
+
+  .field { width: 100%; min-height: 3.1rem; padding: 0.7rem 0.95rem; border-radius: 0.95rem; border: 2px solid var(--line); background: var(--surface); }
+  .field:focus { outline: none; border-color: var(--pine); }
+
+  /* The only translucent material in the app: the tab bar, so content can scroll under it. */
+  .tabbar { background: var(--bar); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%); border-top: 1px solid var(--line); }
+  :root[data-theme="sun"] .tabbar { backdrop-filter: none; -webkit-backdrop-filter: none; border-top: 3px solid #000; }
+  @media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+
+  .safe-b { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .safe-t { padding-top: env(safe-area-inset-top, 0px); }
+  .page { padding-bottom: calc(6.6rem + env(safe-area-inset-bottom, 0px)); min-height: 100dvh; }
+  .noscroll::-webkit-scrollbar { display: none; }
+  .noscroll { scrollbar-width: none; }
+  .hscroll { display: flex; gap: 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; padding: 0.15rem 1rem; scroll-padding: 1rem; }
+
+  /* Timeline: a lift cable with a station at every block. */
+  .cable { position: absolute; left: 4.55rem; top: 0; bottom: 0; width: 3px; border-radius: 3px; background: var(--line); }
+  :root[data-theme="sun"] .cable { background: #000; }
+  .station { position: absolute; left: 4.05rem; top: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--surface); border: 4px solid var(--tc, var(--pine)); z-index: 1; }
+  .station[data-done="true"] { background: var(--tc, var(--pine)); }
+  .tblock { background: color-mix(in oklab, var(--tc) var(--tint), var(--surface)); border-radius: 1.15rem; border-left: 6px solid var(--tc); box-shadow: var(--shadow); }
+  :root[data-theme="sun"] .tblock { border: 2px solid #000; border-left: 10px solid var(--tc); }
+  .tblock[data-done="true"] { opacity: 0.72; }
+  .tblock[data-done="true"] .block-title { text-decoration: line-through; text-decoration-thickness: 2px; }
+  .typechip { color: var(--tc); font-weight: 750; font-size: 0.86rem; letter-spacing: 0.01em; }
+  .grip { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .gondola { position: absolute; left: 3.72rem; width: 1.8rem; height: 1.8rem; z-index: 2; pointer-events: none; transition: top 600ms cubic-bezier(0.2, 0, 0, 1); }
+
+  .tickbox { width: 3rem; height: 3rem; border-radius: 50%; border: 3px solid var(--tc, var(--pine)); background: var(--surface); display: grid; place-items: center; flex: none; }
+  .tickbox[aria-checked="true"] { background: var(--tc, var(--pine)); color: var(--surface); }
+  .tickbox svg { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 260ms cubic-bezier(0.2, 0, 0, 1) 40ms; }
+  .tickbox[aria-checked="true"] svg { stroke-dashoffset: 0; }
+
+  .photo-head { position: relative; overflow: hidden; background: var(--surface2); }
+  .photo-head img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-head .scrim { position: absolute; inset: 0; background: var(--scrim); }
+  :root[data-theme="dark"] .photo-head img { filter: brightness(0.82) saturate(0.92); }
+  :root[data-theme="sun"] .photo-head .scrim { background: rgb(0 0 0 / 0.62); }
+
+  .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .clamp3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .daysnap { scroll-snap-type: x mandatory; overflow-x: auto; overflow-y: hidden; display: flex; overscroll-behavior-x: contain; }
+  .daysnap > section { scroll-snap-align: start; scroll-snap-stop: always; flex: 0 0 100%; width: 100%; overflow-y: auto; overscroll-behavior-y: contain; }
+}
+
+@layer components {
+  @media (hover: hover) and (pointer: fine) {
+    .btn-pine:hover, .btn-wood:hover { filter: brightness(1.08); }
+    .btn-soft:hover, .chip:not([aria-pressed="true"]):hover, .press-row:hover { background: var(--surface2); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+@media print {
+  .tabbar, .noprint { display: none !important; }
+  body { background: #fff; }
+}

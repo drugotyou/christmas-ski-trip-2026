@@ -1,0 +1,231 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'wouter'
+import { toast } from '../lib/bus'
+import { loadEncryptedSeed } from '../lib/seedfile'
+import { usePeople } from '../lib/select'
+import { api, ApiError } from '../sync/backend'
+import { join, pull, saveProfile, signOut, token, useApp } from '../sync/store'
+import type { Doc } from '../sync/types'
+import { Avatar, Icon, Note } from '../ui/kit'
+
+export const COLORS = ['#1f5a41', '#b03a5b', '#1d6fa5', '#b4763a', '#6a4fb3', '#c0472b', '#0f7a80', '#51616f']
+
+const ERR: Record<string, string> = {
+  BOZEL_CODE: 'That code does not work any more. Ask Dru for a new link.',
+  BOZEL_NAME: 'Type your name, up to 40 letters.',
+  NETWORK: 'No signal. Try again when you have some.',
+  NO_BACKEND: 'This copy of the app is not connected to a database.',
+}
+const errText = (e: unknown) => ERR[e instanceof ApiError ? e.code : ''] ?? 'Something went wrong. Try again.'
+
+function codeFromUrl(loc: string): string {
+  const fromPath = loc.match(/^\/join\/([A-Za-z0-9-]+)/)?.[1]
+  const q = new URLSearchParams(location.search).get('code')
+  const h = location.hash.replace(/^#/, '')
+  return (fromPath || q || (/^[A-Za-z0-9-]{6,24}$/.test(h) ? h : '') || '').toUpperCase()
+}
+
+const TOUR = [
+  { icon: 'check', title: 'Tick as you go', text: 'Tap the circle on any step when it is done. Everyone sees who ticked it and when.' },
+  { icon: 'days', title: 'One day at a time', text: 'Swipe left and right between days. Today opens first, with what is happening now.' },
+  { icon: 'chat', title: 'Talk in the day chat', text: 'Each day has its own chat for photos, votes and ideas. Dru approves changes to the plan.' },
+  { icon: 'offline', title: 'Works with no signal', text: 'The plan lives on your phone. Ticks and messages you make in a lift are sent when signal comes back.' },
+]
+
+export function Join({ start, done }: { start: () => void; done: () => void }) {
+  const app = useApp()
+  const [loc, go] = useLocation()
+  const me = app.session?.me
+  const urlCode = useMemo(() => codeFromUrl(loc), [loc])
+  const [step, setStep] = useState<'form' | 'who' | 'tour'>(() => (sessionStorage.getItem('bozel-onboard') === '1' && me ? 'who' : 'form'))
+  const [code, setCode] = useState(urlCode)
+  const [name, setName] = useState('')
+  const [color, setColor] = useState(COLORS[Math.floor(Math.random() * COLORS.length)])
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const people = usePeople().filter((p) => !p.dog)
+  const [page, setPage] = useState(0)
+  const tour = useRef<HTMLDivElement>(null)
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const toPage = (i: number) => {
+    setPage(i)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    tour.current?.scrollTo({ left: i * tour.current.clientWidth, behavior: calm ? 'auto' : 'smooth' })
+  }
+
+  const finish = () => { done(); go('/') }
+
+  if (me && step === 'form' && !busy) {
+    return (
+      <div className="min-h-dvh flex flex-col justify-center px-5 safe-t safe-b mx-auto max-w-[30rem]">
+        <Avatar name={me.name} color={me.color} size={64} />
+        <h1 className="serif text-[2rem] mt-4">You are already in, {me.name}</h1>
+        <p className="text-ink2 mt-2">This phone has joined the trip.</p>
+        <button type="button" className="btn btn-pine press mt-6" onClick={finish} data-testid="open-plan">Open the plan</button>
+        <button type="button" className="btn btn-line press mt-3" onClick={() => { void signOut().then(() => setStep('form')) }}>Join as someone else</button>
+      </div>
+    )
+  }
+
+  if (step === 'who' && me) {
+    return (
+      <div className="min-h-dvh px-5 pt-10 safe-t safe-b mx-auto max-w-[30rem]">
+        <h1 className="serif text-[2rem]">Which one are you?</h1>
+        <p className="text-ink2 mt-2">So your packing list and what to wear show first.</p>
+        <div className="mt-5 grid gap-2.5">
+          {people.map((p) => (
+            <button key={p.key} type="button" disabled={busy} data-testid={`who-${p.key}`} className="press card flex items-center gap-3.5 px-4 py-3.5 text-left"
+              onClick={async () => { setBusy(true); try { await saveProfile(me.name, me.color, p.key) } catch { toast('Saved on this phone only for now.', 'warn') } setBusy(false); setStep('tour') }}>
+              <Avatar name={p.name} color={p.color} size={46} />
+              <span className="min-w-0"><span className="block font-bold text-[1.1rem]">{p.name}</span><span className="block text-ink2 text-[0.95rem]">{p.note}</span></span>
+            </button>
+          ))}
+          <button type="button" className="btn btn-line press" data-testid="who-skip" onClick={() => setStep('tour')}>Someone else</button>
+        </div>
+      </div>
+    )
+  }
+
+  if (step === 'tour') {
+    return (
+      <div className="min-h-dvh flex flex-col safe-t safe-b mx-auto max-w-[30rem]">
+        <div ref={tour} className="daysnap noscroll flex-1" onScroll={(e) => { const el = e.currentTarget; clearTimeout(settle.current); settle.current = setTimeout(() => setPage(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))), 110) }}>
+          {TOUR.map((t) => (
+            <section key={t.title} className="px-7 flex flex-col justify-center">
+              <span className="grid place-items-center w-20 h-20 rounded-[1.6rem] bg-pinesoft text-pine"><Icon name={t.icon} size={40} stroke={2.2} /></span>
+              <h1 className="serif text-[2.15rem] mt-6">{t.title}</h1>
+              <p className="text-[1.12rem] mt-3 text-ink2">{t.text}</p>
+            </section>
+          ))}
+        </div>
+        <div className="px-5 pb-5">
+          <div className="flex justify-center gap-2 mb-4" aria-hidden="true">
+            {TOUR.map((t, i) => <span key={t.title} className={`h-2 rounded-full transition-all ${i === page ? 'w-6 bg-pine' : 'w-2 bg-line'}`} />)}
+          </div>
+          <button type="button" className="btn btn-pine press w-full" data-testid="tour-next"
+            onClick={() => { if (page >= TOUR.length - 1) finish(); else toPage(page + 1) }}>
+            {page >= TOUR.length - 1 ? 'Open the plan' : 'Next'}
+          </button>
+          {page < TOUR.length - 1 && <button type="button" className="btn press w-full mt-1 text-ink2" data-testid="tour-skip" onClick={finish}>Skip</button>}
+        </div>
+      </div>
+    )
+  }
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setErr('')
+    if (!code.trim()) { setErr('Type the code from the link Dru sent.'); return }
+    if (!name.trim()) { setErr(ERR.BOZEL_NAME); return }
+    setBusy(true)
+    start()
+    try {
+      const s = await join(code, name.trim(), color, null)
+      if (s.me.role === 'friend') { done(); go('/') } else setStep('who')
+    } catch (e2) {
+      done()
+      setErr(errText(e2))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="min-h-dvh mx-auto max-w-[30rem]">
+      <div className="photo-head h-[38dvh] min-h-[15rem]">
+        <img src="/photos/forest.webp" alt="" />
+        <div className="scrim" />
+        <div className="absolute inset-x-0 bottom-0 p-5 text-white safe-t">
+          <p className="font-semibold text-[1.02rem]">Family Plan</p>
+          <h1 className="serif text-[2.3rem]">Join the ski week</h1>
+        </div>
+      </div>
+      <form className="px-5 pt-5 pb-8 safe-b" onSubmit={submit} noValidate>
+        <label className="block">
+          <span className="font-bold">Your name</span>
+          <input className="field mt-1.5" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" autoCapitalize="words" maxLength={40} placeholder="As the family knows you" data-testid="join-name" enterKeyHint="go" />
+        </label>
+        <fieldset className="mt-4">
+          <legend className="font-bold">Your colour</legend>
+          <div className="flex flex-wrap gap-2.5 mt-2">
+            {COLORS.map((c) => (
+              <button key={c} type="button" aria-label={`Colour ${c}`} aria-pressed={color === c} onClick={() => setColor(c)} className="press w-12 h-12 rounded-full grid place-items-center" style={{ background: c, boxShadow: color === c ? '0 0 0 3px var(--bg), 0 0 0 6px var(--ink)' : undefined }}>
+                {color === c && <Icon name="check" size={22} stroke={3} className="text-white" />}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block mt-4">
+          <span className="font-bold">Family code</span>
+          <input className="field mt-1.5 num tracking-widest uppercase" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} placeholder="From the link Dru sent" data-testid="join-code" />
+        </label>
+        {err && <div className="mt-4" role="alert"><Note kind="warn">{err}</Note></div>}
+        <button type="submit" className="btn btn-pine press w-full mt-5" disabled={busy} data-testid="join-go">{busy ? 'Joining' : 'Join'}</button>
+        <p className="text-ink2 text-[0.95rem] mt-4">No password and no email. The link is the key, so only share it with the family.</p>
+      </form>
+    </div>
+  )
+}
+
+/** One time loading of the trip into the database. Opened from a private link that carries the admin code and the seed key. */
+export function Setup() {
+  const app = useApp()
+  const [, go] = useLocation()
+  const params = useMemo(() => new URLSearchParams(location.hash.replace(/^#/, '')), [])
+  const code = params.get('code') ?? ''
+  const key = params.get('k') ?? ''
+  const [docs, setDocs] = useState<Doc[] | null>(null)
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [msg, setMsg] = useState('')
+  const me = app.session?.me
+
+  useEffect(() => {
+    if (!key) return
+    loadEncryptedSeed(key).then(setDocs).catch(() => setMsg('The key in this link does not open the trip file.'))
+  }, [key])
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {}
+    for (const d of docs ?? []) c[d.kind] = (c[d.kind] ?? 0) + 1
+    return c
+  }, [docs])
+
+  const run = async () => {
+    if (!docs) return
+    setState('busy')
+    setMsg('')
+    try {
+      if (!me || me.role !== 'admin') {
+        if (me) await signOut()
+        await join(code, 'Setup', '#51616f', null)
+      }
+      const res = await api.seedLoad(token(), docs, true)
+      await pull(true)
+      setMsg(`${res.loaded} items are in the database.`)
+      setState('done')
+    } catch (e) {
+      setMsg(e instanceof ApiError && e.code === 'BOZEL_DENIED' ? 'This code is not an admin code.' : errText(e))
+      setState('idle')
+    }
+  }
+
+  return (
+    <div className="min-h-dvh px-5 pt-10 pb-10 safe-t mx-auto max-w-[30rem]">
+      <h1 className="serif text-[2rem]">Load the trip</h1>
+      <p className="text-ink2 mt-2">This puts the full plan into the database and keeps a copy for the reset button. Ticks, chat and expenses are kept.</p>
+      {!key || !code ? <div className="mt-5"><Note kind="warn">This page needs the private setup link.</Note></div> : null}
+      {docs && (
+        <div className="card p-4 mt-5">
+          <p className="font-bold">In the trip file</p>
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 num">
+            {Object.entries(counts).map(([k, n]) => <li key={k} className="flex justify-between"><span>{k}</span><span className="font-bold">{n}</span></li>)}
+          </ul>
+        </div>
+      )}
+      {msg && <div className="mt-5" role="status"><Note kind={state === 'done' ? 'pine' : 'warn'}>{msg}</Note></div>}
+      {state !== 'done'
+        ? <button type="button" className="btn btn-pine press w-full mt-6" disabled={!docs || !code || state === 'busy'} onClick={run} data-testid="setup-run">{state === 'busy' ? 'Loading' : 'Load the plan'}</button>
+        : <button type="button" className="btn btn-pine press w-full mt-6" onClick={() => { history.replaceState(null, '', '/'); go('/') }} data-testid="setup-open">Open the plan</button>}
+    </div>
+  )
+}

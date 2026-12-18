@@ -1,0 +1,119 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'wouter'
+import { suggest } from '../lib/actions'
+import { toast } from '../lib/bus'
+import { focusDate, saveDay, useDays, useNow, useTrip } from '../lib/select'
+import { shortDate } from '../lib/time'
+import { isAdmin } from '../sync/permissions'
+import { useDocs, useMe } from '../sync/store'
+import type { Day } from '../sync/types'
+import { DayChips, LiveLinks } from '../ui/bits'
+import { Icon, Sheet } from '../ui/kit'
+import { ApproveRow, ConflictsCard, DayHeader, DayNotes, IdeasCard, LastLiftRow, MoveCard, ShareSheet, SkiPlanCard, SuggestionsCard } from './DayParts'
+import { AddBlockSheet, Timeline } from './Timeline'
+
+export function Days({ date }: { date?: string }) {
+  const days = useDays()
+  const now = useNow()
+  const pager = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState<string | undefined>(() => (date && /^\d{4}-\d\d-\d\d$/.test(date) ? date : undefined))
+  const start = active ?? focusDate(days, now.date)
+  const idx = Math.max(0, days.findIndex((d) => d.date === start))
+  const settled = useRef(false)
+  const jumping = useRef(false)
+  const calmT = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // Land on the right day without animation, then follow swipes.
+  useLayoutEffect(() => {
+    const el = pager.current
+    if (!el || !days.length || settled.current) return
+    el.scrollLeft = idx * el.clientWidth
+    settled.current = true
+    if (!active) setActive(days[idx]?.date)
+  }, [days.length, idx, active])
+
+  useEffect(() => {
+    if (active && location.pathname !== `/days/${active}`) history.replaceState(history.state, '', `/days/${active}${location.search}`)
+  }, [active])
+
+  const jump = (d: string) => {
+    const el = pager.current
+    const i = days.findIndex((x) => x.date === d)
+    if (!el || i < 0) return
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    jumping.current = true
+    el.scrollTo({ left: i * el.clientWidth, behavior: calm ? 'auto' : 'smooth' })
+    setActive(d)
+  }
+
+  return (
+    <div className="fixed inset-y-0 left-1/2 -translate-x-1/2 w-full max-w-[34rem] flex flex-col bg-bg" data-testid="days">
+      <div className="safe-t bg-bg z-10 border-b border-line">
+        <div className="py-2"><DayChips days={days} value={active} onChange={jump} today={now.date} /></div>
+      </div>
+      <div ref={pager} className="daysnap noscroll flex-1 min-h-0" data-testid="day-pager"
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const read = () => { const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); const d = days[i]?.date; if (d && Math.abs(el.scrollLeft - i * el.clientWidth) < 6) setActive(d) }
+          // While a chip tap is scrolling the pager, wait until it stops. A finger swipe updates at once.
+          clearTimeout(calmT.current)
+          calmT.current = setTimeout(() => { jumping.current = false; read() }, 120)
+          if (!jumping.current) read()
+        }}>
+        {days.map((d) => <section key={d.date} data-date={d.date} aria-label={shortDate(d.date)}><DayView day={d} nowMin={d.date === now.date ? now.min : undefined} /></section>)}
+      </div>
+    </div>
+  )
+}
+
+function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
+  const me = useMe()
+  const trip = useTrip()
+  const [, go] = useLocation()
+  const [share, setShare] = useState(false)
+  const [add, setAdd] = useState(false)
+  const [idea, setIdea] = useState(false)
+  const [note, setNote] = useState('')
+  const msgs = useDocs<{ ch: string }>('msg')
+  const admin = isAdmin(me)
+  const chat = msgs.filter((m) => m.data.ch === day.date).length
+  return (
+    <div className="pb-[8rem]">
+      <DayHeader day={day} />
+      <div className="hscroll noscroll mt-3">
+        {admin
+          ? <button type="button" className="chip press shrink-0" onClick={() => setAdd(true)} disabled={day.locked} data-testid="day-add"><Icon name="plus" size={18} />Add</button>
+          : <button type="button" className="chip press shrink-0" onClick={() => setIdea(true)} data-testid="day-suggest"><Icon name="plus" size={18} />Suggest</button>}
+        <button type="button" className="chip press shrink-0" onClick={() => setShare(true)} data-testid="day-share"><Icon name="share" size={18} />Share</button>
+        {admin && (
+          <button type="button" className="chip press shrink-0" aria-pressed={!!day.locked} data-testid="day-lock"
+            onClick={() => { saveDay({ ...day, locked: !day.locked }); toast(day.locked ? 'Day unlocked.' : 'Day locked. Nobody can move it by accident.', 'ok') }}>
+            <Icon name="lock" size={18} />{day.locked ? 'Locked' : 'Lock day'}
+          </button>
+        )}
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/advisor?day=${day.date}`)}><Icon name="spark" size={18} />Advisor</button>
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/family?seg=chat&ch=${day.date}`)} data-testid="day-chat"><Icon name="chat" size={18} />Day chat{chat ? ` ${chat}` : ''}</button>
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/dress?day=${day.date}`)}><Icon name="shirt" size={18} />Wear</button>
+      </div>
+      <div className="space-y-3.5 mt-3.5">
+        <ConflictsCard day={day} editable={admin} />
+        <SuggestionsCard date={day.date} title="Ideas for this day" />
+        <LastLiftRow day={day} />
+        <Timeline day={day} editable={admin} nowMin={nowMin} />
+        <ApproveRow day={day} />
+        <MoveCard day={day} />
+        <SkiPlanCard day={day} />
+        <DayNotes day={day} />
+        <IdeasCard day={day} editable={admin} />
+        <div className="mx-4"><LiveLinks trip={trip} only={['weather', 'snow', 'lifts']} /></div>
+      </div>
+      <ShareSheet day={day} open={share} onClose={() => setShare(false)} />
+      <AddBlockSheet day={day} open={add} onClose={() => setAdd(false)} />
+      <Sheet open={idea} onClose={() => setIdea(false)} title={`Suggest for ${shortDate(day.date)}`}>
+        <p className="text-ink2">Dru changes the plan. Your idea goes to him and the family can vote on it.</p>
+        <textarea className="field mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: sledging after lunch" maxLength={300} />
+        <button type="button" className="btn btn-pine press w-full mt-3" disabled={!note.trim()} onClick={() => { suggest({ type: 'note', date: day.date, title: note.trim() }); setNote(''); setIdea(false) }}>Send to Dru</button>
+      </Sheet>
+    </div>
+  )
+}
