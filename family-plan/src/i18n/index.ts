@@ -1,4 +1,5 @@
 import { IT } from './it'
+import { IT_EXTRA } from './it-extra'
 
 // The app is written in English and shown in Italian by default. t('English text') looks the phrase up.
 export type Lang = 'it' | 'en'
@@ -37,7 +38,7 @@ export function setLang(next: Lang) {
 }
 
 export function tr(en: string, vars?: Record<string | number, string | number | null | undefined>): string {
-  let s = lang === 'it' ? IT[en] ?? en : en
+  let s = lang === 'it' ? IT[en] ?? IT_EXTRA[en] ?? en : en
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k] ?? '') : m))
   return s
 }

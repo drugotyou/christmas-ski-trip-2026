@@ -9,6 +9,7 @@ import { isAdmin } from '../sync/permissions'
 import { api } from '../sync/backend'
 import { slotSuffix, token, useData, useMe } from '../sync/store'
 import { toast } from '../lib/bus'
+import { hideIdea, showIdeas, useHidden } from '../lib/hidden'
 import type { Guide, Rest } from '../sync/types'
 import { Comments, CopyBlock, DayChips, Fact, StatusTag, VoteBar } from '../ui/bits'
 import { ArtTile, restArt, toneFor } from '../ui/art'
@@ -53,7 +54,11 @@ export function Eat({ embed }: { embed?: 'lunch' | 'dinner' } = {}) {
   const slot = (pickSlot?.slot ?? (pickSlot?.type === 'dinner' ? 'dinner' : 'lunch')) as 'lunch' | 'dinner'
   const eff = embed ? { ...f, meal: embed } : pick ? { ...f, meal: f.meal ?? slot } : f
 
+  const hidden = useHidden()
   const list = useMemo(() => rests.filter((r) => matches(r, eff)).sort((a, b) => Number(!!b.inPlan) - Number(!!a.inPlan) || (b.ranks?.length ?? 0) - (a.ranks?.length ?? 0) || a.name.localeCompare(b.name)), [rests, eff])
+  const allBooks = useBookings()
+  const booked = useMemo(() => new Set(allBooks.map((b) => b.book.restId).filter(Boolean) as string[]), [allBooks])
+  const shown = list.filter((r) => !hidden.has(r.id))
   const cur = rests.find((r) => r.id === open)
   const set = (p: Partial<F>) => setF((x) => ({ ...x, ...p }))
   const on = Object.entries(f).filter(([, v]) => v).length
@@ -94,8 +99,13 @@ export function Eat({ embed }: { embed?: 'lunch' | 'dinner' } = {}) {
           {f.price != null && <p className="px-4 text-ink2 text-[0.94rem] mt-1">{tr('Only places that publish a price are shown. The others are marked to confirm.')}</p>}
           {f.freeCancel && list.length === 0 && <div className="mx-4 mt-3"><Note kind="warn">{tr('No restaurant publishes free cancellation. Ask on the call, and book only if they say yes.')}</Note></div>}
           <ul className="px-4 mt-3 space-y-3">
-            {list.map((r) => <li key={r.id}><RestCard r={r} onOpen={() => setOpen(r.id)} /></li>)}
+            {shown.filter((r) => booked.has(r.id)).map((r) => <li key={r.id}><RestCard r={r} onOpen={() => setOpen(r.id)} /></li>)}
           </ul>
+          {shown.some((r) => !booked.has(r.id)) && <p className="px-4 mt-5 font-bold text-[1.08rem]">{tr('Ideas')}</p>}
+          <ul className="px-4 mt-2 space-y-2.5">
+            {shown.filter((r) => !booked.has(r.id)).map((r) => <li key={r.id}><RestCard r={r} onOpen={() => setOpen(r.id)} /></li>)}
+          </ul>
+          <HiddenNote n={list.filter((r) => hidden.has(r.id)).length} prefix="rest:" />
           {list.length === 0 && !f.freeCancel && <Empty icon="eat" title={tr('Nothing matches')}>{tr('Take one filter off.')}</Empty>}
         </>
       )}
@@ -116,25 +126,27 @@ function useRestStatus(id: string) {
 function RestCard({ r, onOpen }: { r: R; onOpen: () => void }) {
   const v = useVotes(r.id)
   const tasks = useRestStatus(r.id)
+  // An idea nobody has chosen yet: a dashed row with Add and X, so it never looks like part of the plan.
+  if (!tasks[0]) return (
+    <div className="idearow flex items-center gap-2 pl-4 pr-2 py-2">
+      <button type="button" onClick={onOpen} className="press flex-1 min-w-0 text-left py-1" data-testid={`rest-${r.id.slice(5)}`}>
+        <span className="block font-bold text-[1.08rem] leading-snug">{r.name}</span>
+        <span className="block text-ink2 truncate">{r.village}</span>
+      </button>
+      <button type="button" className="btn btn-line press !min-h-[2.75rem] !px-4" onClick={onOpen}>{tr('Add')}</button>
+      <button type="button" className="press w-11 h-11 shrink-0 rounded-full grid place-items-center text-ink2" aria-label={tr('Hide this idea')} onClick={() => hideIdea(r.id)} data-testid="idea-hide"><Icon name="x" size={20} /></button>
+    </div>
+  )
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`rest-${r.id.slice(5)}`}>
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.14rem] leading-snug">{r.name}</p>
           <p className="text-ink2">{r.village}</p>
+          {r.inPlan && <p className="text-pine font-semibold text-[0.95rem] mt-0.5">{r.inPlan}</p>}
         </div>
-        {tasks[0] ? <StatusTag status={tasks[0].state?.status ?? tasks[0].book.status ?? 'tobook'} /> : <span className="tag">{tr('Idea')}</span>}
-      </div>
-      <p className="mt-2 clamp2">{r.why ?? r.cuisine}</p>
-      <div className="flex flex-wrap gap-1.5 mt-2.5">
-        {r.inPlan && <span className="tag tag-pine">{tr('In the plan:')} {r.inPlan}</span>}
-        {r.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        <span className="tag">{r.meals.map((m) => (m === 'lunch' ? tr('Lunch') : tr('Dinner'))).join(getLang() === 'it' ? ' e ' : ' and ')}</span>
-        <span className={`tag ${r.priceMax == null && r.priceMin == null ? 'tag-warn' : ''}`}>{r.priceMax != null || r.priceMin != null ? priceText(r) : tr('Price: to confirm')}</span>
-        <span className={`tag ${r.dog === 'unknown' ? 'tag-warn' : ''}`}><Icon name="paw" size={13} />{r.dog === 'yes' ? tr('Dogs welcome') : r.dog === 'no' ? tr('No dogs') : tr('Dog: to confirm')}</span>
-        {r.driveMin != null && <span className="tag num"><Icon name="car" size={13} />{r.driveMin} {tr('min from Bozel')}</span>}
-        {r.slope && <span className="tag"><Icon name="ski" size={13} />{tr('On the slopes')}</span>}
         {v.up > 0 && <span className="tag"><Icon name="thumb" size={13} /><span className="num">{v.up}</span></span>}
+        <StatusTag status={tasks[0].state?.status ?? tasks[0].book.status ?? 'tobook'} />
       </div>
     </button>
   )
@@ -181,7 +193,7 @@ function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { d
           <Fact label={tr('Opening')}>{r.hours}</Fact>
           <Fact label={tr('How to book')}>{r.bookHow}</Fact>
           <Fact label={tr('Dress')}>{r.dress}</Fact>
-          <Fact label={tr('Feel')}>{[r.vibe === 'lively' ? tr('Lively') : r.vibe === 'quiet' ? tr('Quiet') : r.vibe === 'mixed' ? tr('Mixed') : '', r.terrace ? 'terrace' : '', r.fondue ? 'fondue' : ''].filter(Boolean).join(', ')}</Fact>
+          <Fact label={tr('Feel')}>{[r.vibe === 'lively' ? tr('Lively') : r.vibe === 'quiet' ? tr('Quiet') : r.vibe === 'mixed' ? tr('Mixed') : '', r.terrace ? tr('terrace') : '', r.fondue ? tr('fondue') : ''].filter(Boolean).join(', ')}</Fact>
         </div>
         <Tbc items={r.tbc} />
 
@@ -325,5 +337,15 @@ export function FriendLink() {
         ? <><p className="mt-2 select-all break-all num text-[0.96rem]" data-testid="friend-url">{url}</p><div className="flex gap-2 mt-3"><button type="button" className="btn btn-pine press flex-1" onClick={() => void copyText(url, tr('Friend link copied.'))}><Icon name="copy" size={18} />{tr('Copy link')}</button><a className="btn btn-soft press" href={`https://wa.me/?text=${encodeURIComponent(`Could you help book our tables? Everything is here: ${url}`)}`} target="_blank" rel="noreferrer noopener"><Icon name="chat" size={18} />{tr('WhatsApp')}</a></div></>
         : <button type="button" className="btn btn-soft press mt-3" onClick={make} disabled={busy} data-testid="friend-make"><Icon name="link" size={18} />{busy ? tr('Getting the link') : tr('Show the friend link')}</button>}
     </div>
+  )
+}
+
+export function HiddenNote({ n, prefix }: { n: number; prefix: string }) {
+  if (!n) return null
+  return (
+    <p className="px-4 mt-3 text-ink2">
+      {tr('Hidden on this phone: {0}.', { 0: n })}{' '}
+      <button type="button" className="underline font-semibold min-h-[2.75rem]" onClick={() => showIdeas(prefix)} data-testid="ideas-show">{tr('Show them again')}</button>
+    </p>
   )
 }

@@ -10,6 +10,8 @@ import { Comments, DayChips, Fact, VoteBar } from '../ui/bits'
 import { ACT_ART, ArtTile, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
 import { tr } from '../i18n'
+import { hideIdea, useHidden } from '../lib/hidden'
+import { HiddenNote } from './Eat'
 
 type A = Act & { id: string }
 const CAT: { k: string; t: string; icon: string; cats: ActCat[] }[] = [
@@ -44,6 +46,9 @@ export function Do({ embed }: { embed?: 'apres' | 'spa' | 'activity' } = {}) {
   const [seg, setSeg] = useState<'all' | 'apres'>(() => (q.get('seg') === 'apres' ? 'apres' : 'all'))
   const [f, setF] = useState<F>(EMPTY)
   const [open, setOpen] = useState<string | null>(() => q.get('open'))
+  const hidden = useHidden()
+  const planDays = useDays()
+  const planned = useMemo(() => new Set(planDays.flatMap((d) => d.blocks.map((b) => b.actId).filter(Boolean) as string[])), [planDays])
   const list = useMemo(() => acts.filter((a) => (embed ? (embed === 'activity' ? a.cat !== 'apres' && a.cat !== 'spa' : a.cat === embed) : actMatches(a, f))).sort((a, b) => Number(!!a.adultsOnly) - Number(!!b.adultsOnly) || a.name.localeCompare(b.name)), [acts, f, embed])
   const cur = acts.find((a) => a.id === open)
   const set = (p: Partial<F>) => setF((x) => ({ ...x, ...p }))
@@ -75,8 +80,13 @@ export function Do({ embed }: { embed?: 'apres' | 'spa' | 'activity' } = {}) {
           </div>
           </>}
           <ul className="px-4 mt-3 space-y-3">
-            {list.map((a) => <li key={a.id}><ActCard a={a} onOpen={() => setOpen(a.id)} /></li>)}
+            {list.filter((a) => !hidden.has(a.id) && planned.has(a.id)).map((a) => <li key={a.id}><ActCard a={a} planned onOpen={() => setOpen(a.id)} /></li>)}
           </ul>
+          {list.some((a) => !hidden.has(a.id) && !planned.has(a.id)) && <p className="px-4 mt-5 font-bold text-[1.08rem]">{tr('Ideas')}</p>}
+          <ul className="px-4 mt-2 space-y-2.5">
+            {list.filter((a) => !hidden.has(a.id) && !planned.has(a.id)).map((a) => <li key={a.id}><ActCard a={a} planned={false} onOpen={() => setOpen(a.id)} /></li>)}
+          </ul>
+          <HiddenNote n={list.filter((a) => hidden.has(a.id)).length} prefix="act:" />
           {list.length === 0 && <Empty icon="peak" title={tr('Nothing matches')}>{tr('Take one filter off.')}</Empty>}
         </>
       )}
@@ -86,30 +96,32 @@ export function Do({ embed }: { embed?: 'apres' | 'spa' | 'activity' } = {}) {
   )
 }
 
-function ActCard({ a, onOpen }: { a: A; onOpen: () => void }) {
+function ActCard({ a, planned, onOpen }: { a: A; planned: boolean; onOpen: () => void }) {
   const v = useVotes(a.id)
   const warn = actWarnings(a)
+  // Not on any day yet: a dashed row with Add and X.
+  if (!planned) return (
+    <div className="idearow flex items-center gap-2 pl-4 pr-2 py-2">
+      <button type="button" onClick={onOpen} className="press flex-1 min-w-0 text-left py-1" data-testid={`act-${a.id.slice(4)}`}>
+        <span className="block font-bold text-[1.08rem] leading-snug">{a.name}</span>
+        <span className="block text-ink2 truncate">{a.village}</span>
+        {warn[0] && <span className="flex gap-1.5 items-start text-warn text-[0.93rem] font-semibold mt-0.5"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /><span className="clamp2">{warn[0]}</span></span>}
+      </button>
+      <button type="button" className="btn btn-line press !min-h-[2.75rem] !px-4" onClick={onOpen}>{tr('Add')}</button>
+      <button type="button" className="press w-11 h-11 shrink-0 rounded-full grid place-items-center text-ink2" aria-label={tr('Hide this idea')} onClick={() => hideIdea(a.id)} data-testid="idea-hide"><Icon name="x" size={20} /></button>
+    </div>
+  )
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`act-${a.id.slice(4)}`}>
-      <div className="flex items-start gap-3">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.12rem] leading-snug">{a.name}</p>
           <p className="text-ink2">{a.village}</p>
+          {warn[0] && <p className="flex gap-1.5 items-start text-warn text-[0.93rem] font-semibold mt-1"><Icon name="warn" size={16} className="mt-0.5 shrink-0" /><span className="clamp2">{warn[0]}</span></p>}
         </div>
-      </div>
-      <p className="mt-2 clamp3">{a.what}</p>
-      <div className="flex flex-wrap gap-1.5 mt-2.5">
-        {a.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        {a.price && <span className="tag">{a.price.length > 30 ? tr('Price inside') : a.price}</span>}
-        {!a.price && <span className="tag tag-warn">{tr('Price: to confirm')}</span>}
-        {a.bookAhead && <span className="tag">{tr('Book ahead')}</span>}
         {v.up > 0 && <span className="tag"><Icon name="thumb" size={13} /><span className="num">{v.up}</span></span>}
+        <span className="tag tag-pine">{tr('In the plan')}</span>
       </div>
-      {warn.length > 0 && (
-        <ul className="mt-2.5 space-y-1">
-          {warn.slice(0, 2).map((w) => <li key={w} className="flex gap-2 items-start text-warn text-[0.95rem] font-semibold"><Icon name="warn" size={17} className="mt-0.5 shrink-0" />{w}</li>)}
-        </ul>
-      )}
     </button>
   )
 }

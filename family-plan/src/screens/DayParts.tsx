@@ -13,6 +13,8 @@ import { put, remove, uid, useData, useDocs, useMe } from '../sync/store'
 import type { Block, Day } from '../sync/types'
 import { Fact, StatusTag, VoteBar } from '../ui/bits'
 import { Icon, Note, Sheet, Sources } from '../ui/kit'
+import { hideIdea, useHidden } from '../lib/hidden'
+import { HiddenNote } from './Eat'
 import { tr } from '../i18n'
 
 export function DayHeader({ day, tall, children }: { day: Day; tall?: boolean; children?: React.ReactNode }) {
@@ -177,16 +179,20 @@ export function SkiPlanCard({ day }: { day: Day }) {
 }
 
 export function IdeasCard({ day, editable }: { day: Day; editable: boolean }) {
+  const hidden = useHidden()
   if (!day.ideas?.length) return null
   return (
     <section className="mx-4">
       <h2 className="font-bold text-[1.15rem] mb-2 flex items-center gap-2"><Icon name="spark" className="text-pine" />{tr('Ideas from the research')}</h2>
       <div className="space-y-2.5">
-        {day.ideas.map((idea) => {
+        {day.ideas.filter((idea) => !hidden.has(`idea:${day.date}:${idea.t}`)).map((idea) => {
           const added = idea.add && day.blocks.some((b) => b.title === idea.add!.title)
           return (
-            <div key={idea.t} className="card p-4">
-              <p className="font-bold">{idea.t}</p>
+            <div key={idea.t} className="idearow p-4">
+              <div className="flex items-start gap-2">
+                <p className="font-bold flex-1 min-w-0">{idea.t}</p>
+                <button type="button" className="press w-11 h-11 -mt-2 -mr-2 shrink-0 rounded-full grid place-items-center text-ink2" aria-label={tr('Hide this idea')} onClick={() => hideIdea(`idea:${day.date}:${idea.t}`)}><Icon name="x" size={20} /></button>
+              </div>
               <p className="mt-1">{idea.d}</p>
               {idea.add && editable && !day.locked && (
                 <button type="button" className="btn btn-soft press mt-3" disabled={!!added} data-testid="idea-add"
@@ -204,6 +210,7 @@ export function IdeasCard({ day, editable }: { day: Day; editable: boolean }) {
           )
         })}
       </div>
+      <HiddenNote n={day.ideas.filter((idea) => hidden.has(`idea:${day.date}:${idea.t}`)).length} prefix={`idea:${day.date}:`} />
     </section>
   )
 }

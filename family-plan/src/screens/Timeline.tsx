@@ -182,7 +182,7 @@ export function Timeline({ day, editable, nowMin }: { day: Day; editable: boolea
               </div>
               <Station id={b.id} />
               <div className="w-6 shrink-0" />
-              <BlockCard b={b} lifted={live?.id === b.id} onOpen={() => setOpen(b.id)} />
+              {b.type === 'drive' ? <DrivePill b={b} onOpen={() => setOpen(b.id)} /> : <BlockCard b={b} lifted={live?.id === b.id} onOpen={() => setOpen(b.id)} />}
             </div>
             {cs?.map((c) => (
               <div key={c.key} className="ml-[5.55rem] mr-3 mb-1.5 rounded-2xl bg-warnsoft text-warn px-3.5 py-2.5 text-[0.95rem]" role="alert" data-testid="conflict">
@@ -203,6 +203,18 @@ export function Timeline({ day, editable, nowMin }: { day: Day; editable: boolea
 function Station({ id }: { id: string }) {
   const tick = useTick(id)
   return <span className="station" data-done={!!tick?.done} aria-hidden="true" />
+}
+
+/** A drive is a link between two steps, not a step: one slim pill, no card, no tick. */
+function DrivePill({ b, onOpen }: { b: Block; onOpen: () => void }) {
+  const done = !!useTick(b.id)?.done
+  return (
+    <button type="button" onClick={onOpen} className="drivepill press flex-1 min-w-0 self-center" data-done={done} data-testid={`block-${b.id}`}>
+      <Icon name="car" size={18} className="shrink-0" />
+      <span className="block-title clamp2 flex-1 min-w-0 font-semibold leading-snug">{b.title}</span>
+      {b.dur > 0 && <span className="num shrink-0 text-ink2 font-semibold">{dur(b.dur)}</span>}
+    </button>
+  )
 }
 
 function BlockCard({ b, lifted, onOpen }: { b: Block; lifted: boolean; onOpen: () => void }) {

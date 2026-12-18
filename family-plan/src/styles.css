@@ -295,3 +295,8 @@
   .tickbox[data-pop]::after, .tickbox[data-pop]::before { display: none; }
   .tabicon { transition: none; }
 }
+
+/* Polarsteps style: travel is a pill between steps, ideas are dashed rows */
+.drivepill { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.45rem 0.95rem; border-radius: 1.4rem; background: var(--surface2); color: var(--ink); font-size: 0.98rem; text-align: left; }
+.drivepill[data-done="true"] { opacity: 0.55; text-decoration: line-through; }
+.idearow { border: 2px dashed var(--line); border-radius: 1.15rem; background: transparent; }

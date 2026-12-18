@@ -9,6 +9,7 @@ import { useDocs, useMe } from '../sync/store'
 import type { Day } from '../sync/types'
 import { DayChips, LiveLinks } from '../ui/bits'
 import { Icon, Sheet } from '../ui/kit'
+import { DayMap } from './DayMap'
 import { ApproveRow, ConflictsCard, DayHeader, DayNotes, IdeasCard, LastLiftRow, MoveCard, ShareSheet, SkiPlanCard, SuggestionsCard } from './DayParts'
 import { AddBlockSheet, Timeline } from './Timeline'
 import { tr } from '../i18n'
@@ -81,6 +82,7 @@ function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
   return (
     <div className="pb-[8rem]">
       <DayHeader day={day} />
+      <div className="mt-3"><DayMap day={day} /></div>
       <div className="hscroll noscroll mt-3">
         {admin
           ? <button type="button" className="chip press shrink-0" onClick={() => setAdd(true)} disabled={day.locked} data-testid="day-add"><Icon name="plus" size={18} />{tr('Add')}</button>
