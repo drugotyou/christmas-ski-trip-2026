@@ -1,5 +1,6 @@
 import type { Block, Day, Rest } from '../sync/types'
 import { dur as fmtDur, hm } from './time'
+import { tr } from '../i18n'
 
 // Pure timeline rules. No interface code here, so every rule is unit tested.
 
@@ -121,7 +122,7 @@ export interface Conflict {
   fix?: (blocks: Block[]) => Block[]
 }
 
-const NAMES: Record<string, string> = { lesson: 'Lesson', lunch: 'Lunch', dinner: 'Dinner', apres: 'Après', spa: 'Spa', activity: 'Activity' }
+const NAMES: Record<string, string> = { lesson: tr('Lesson'), lunch: tr('Lunch'), dinner: tr('Dinner'), apres: tr('Après'), spa: tr('Spa'), activity: tr('Activity') }
 
 /** Everything that no longer adds up in a day, each with a one tap fix where one exists. */
 export function findConflicts(day: Pick<Day, 'blocks' | 'lastLift'>): Conflict[] {
@@ -132,8 +133,8 @@ export function findConflicts(day: Pick<Day, 'blocks' | 'lastLift'>): Conflict[]
       const pin = b.pin
       out.push({
         key: `pin:${b.id}`, blockId: b.id, kind: 'pin', level: 'warn',
-        text: `${NAMES[b.type] ?? 'This'} is set for ${hm(pin)}. The plan now says ${hm(b.start)}.`,
-        fixLabel: `Keep ${hm(pin)}`,
+        text: tr('{0} is set for {1}. The plan now says {2}.', { 0: NAMES[b.type] ?? tr('This'), 1: hm(pin), 2: hm(b.start) }),
+        fixLabel: tr('Keep {0}', { 0: hm(pin) }),
         fix: (bl) => moveBlock(bl, b.id, pin, true),
       })
     }
@@ -150,16 +151,16 @@ export function findConflicts(day: Pick<Day, 'blocks' | 'lastLift'>): Conflict[]
       const canTrim = a.dur - late >= STEP
       out.push({
         key: `overlap:${a.id}:${b.id}`, blockId: b.id, kind: 'overlap', level: 'warn',
-        text: `"${a.title}" runs ${fmtDur(over)} into "${b.title}".`,
-        fixLabel: canTrim ? `End "${short(a.title)}" at ${hm(leaveAt(b))}` : `Move "${short(b.title)}" to ${hm(endOf(a) + travelMin(b))}`,
+        text: tr('"{0}" runs {1} into "{2}".', { 0: a.title, 1: fmtDur(over), 2: b.title }),
+        fixLabel: canTrim ? tr('End "{0}" at {1}', { 0: short(a.title), 1: hm(leaveAt(b)) }) : tr('Move "{0}" to {1}', { 0: short(b.title), 1: hm(endOf(a) + travelMin(b)) }),
         fix: canTrim ? (bl) => setDuration(bl, a.id, a.dur - late, false) : (bl) => moveBlock(bl, b.id, endOf(a) + travelMin(b), true),
       })
     } else if (late > 0) {
       const canTrim = a.dur - late >= STEP
       out.push({
         key: `travel:${a.id}:${b.id}`, blockId: b.id, kind: 'travel', level: 'warn',
-        text: `Not enough time to get to "${short(b.title)}": ${fmtDur(travelMin(b))} on the road, so leave by ${hm(leaveAt(b))}.`,
-        fixLabel: canTrim ? `End "${short(a.title)}" at ${hm(leaveAt(b))}` : `Move "${short(b.title)}" to ${hm(endOf(a) + travelMin(b))}`,
+        text: tr('Not enough time to get to "{0}": {1} on the road, so leave by {2}.', { 0: short(b.title), 1: fmtDur(travelMin(b)), 2: hm(leaveAt(b)) }),
+        fixLabel: canTrim ? tr('End "{0}" at {1}', { 0: short(a.title), 1: hm(leaveAt(b)) }) : tr('Move "{0}" to {1}', { 0: short(b.title), 1: hm(endOf(a) + travelMin(b)) }),
         fix: canTrim ? (bl) => setDuration(bl, a.id, a.dur - late, false) : (bl) => moveBlock(bl, b.id, endOf(a) + travelMin(b), true),
       })
     }
@@ -167,7 +168,7 @@ export function findConflicts(day: Pick<Day, 'blocks' | 'lastLift'>): Conflict[]
   const lifty = blocks.filter((b) => b.tags?.includes('lift'))
   if (lifty.length) {
     if (day.lastLift == null) {
-      out.push({ key: 'nolift', blockId: lifty[lifty.length - 1].id, kind: 'nolift', level: 'info', text: 'Last lift time is not set for today. Check the lift status this morning and enter it.' })
+      out.push({ key: 'nolift', blockId: lifty[lifty.length - 1].id, kind: 'nolift', level: 'info', text: tr('Last lift time is not set for today. Check the lift status this morning and enter it.') })
     } else {
       const ll = day.lastLift
       for (const b of lifty) {
@@ -175,8 +176,8 @@ export function findConflicts(day: Pick<Day, 'blocks' | 'lastLift'>): Conflict[]
           const startsAfter = b.start >= ll
           out.push({
             key: `lastlift:${b.id}`, blockId: b.id, kind: 'lastlift', level: 'warn',
-            text: `"${short(b.title)}" ends at ${hm(endOf(b))}, after the last lift at ${hm(ll)}.`,
-            fixLabel: startsAfter ? undefined : `End at ${hm(ll)}`,
+            text: tr('"{0}" ends at {1}, after the last lift at {2}.', { 0: short(b.title), 1: hm(endOf(b)), 2: hm(ll) }),
+            fixLabel: startsAfter ? undefined : tr('End at {0}', { 0: hm(ll) }),
             fix: startsAfter ? undefined : (bl) => setDuration(bl, b.id, ll - b.start, false),
           })
         }
@@ -200,7 +201,7 @@ export const fromHome = (b: Block) => !b.travel?.from || HOME.test(b.travel.from
 export function applyRestaurant(blocks: Block[], blockId: string, restId: string, rest: Pick<Rest, 'name' | 'village' | 'driveMin'>): Block[] {
   return blocks.map((b) => {
     if (b.id !== blockId) return b
-    const prefix = b.slot === 'dinner' || b.type === 'dinner' ? 'Dinner' : 'Lunch'
+    const prefix = b.slot === 'dinner' || b.type === 'dinner' ? tr('Dinner') : tr('Lunch')
     const next: Block = { ...b, restId, title: `${prefix}: ${rest.name}, ${rest.village}` }
     if ((b.type === 'dinner' || b.travel) && rest.driveMin != null) {
       next.travel = { ...(b.travel ?? {}), min: fromHome(b) ? rest.driveMin : b.travel!.min, back: rest.driveMin, mode: b.travel?.mode ?? 'drive', to: rest.village }

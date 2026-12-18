@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Time helpers. The trip runs on French time whatever the phone is set to.
 export const TZ = 'Europe/Paris'
 
@@ -16,7 +17,7 @@ export function toMin(s: string): number {
 }
 
 export function dur(min: number): string {
-  if (min < 60) return `${min} min`
+  if (min < 60) return tr('{0} min', { 0: min })
   const h = Math.floor(min / 60)
   const m = min % 60
   return m ? `${h} h ${pad(m)}` : `${h} h`
@@ -28,8 +29,8 @@ export function parisNow(d = new Date()): { date: string; min: number } {
   return { date: `${g('year')}-${g('month')}-${g('day')}`, min: Number(g('hour')) * 60 + Number(g('minute')) }
 }
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const DAYS = [tr('Sunday'), tr('Monday'), tr('Tuesday'), tr('Wednesday'), tr('Thursday'), tr('Friday'), tr('Saturday')]
+const MONTHS = [tr('January'), tr('February'), tr('March'), tr('April'), tr('May'), tr('June'), tr('July'), tr('August'), tr('September'), tr('October'), tr('November'), tr('December')]
 
 function parts(date: string) {
   const [y, m, d] = date.split('-').map(Number)
@@ -68,10 +69,10 @@ export function parisToUtc(date: string, min: number): Date {
 export function ago(iso?: string): string {
   if (!iso) return ''
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000)
-  if (s < 60) return 'just now'
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
-  return `${Math.floor(s / 86400)} d ago`
+  if (s < 60) return tr('just now')
+  if (s < 3600) return tr('{0} min ago', { 0: Math.floor(s / 60) })
+  if (s < 86400) return tr('{0} h ago', { 0: Math.floor(s / 3600) })
+  return tr('{0} d ago', { 0: Math.floor(s / 86400) })
 }
 export function clock(iso?: string): string {
   if (!iso) return ''

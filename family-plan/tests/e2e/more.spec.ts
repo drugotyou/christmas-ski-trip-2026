@@ -83,7 +83,8 @@ test.describe('advisor', () => {
   test('daily card, a one tap replan with undo, the cut list and the concierge', async ({ browser }) => {
     const dru = await joinAs(browser, 'ADMIN1', 'Dru', 'alex')
     const p = dru.page
-    await p.getByTestId('advisor-card').click()
+    await p.goto('/admin')
+    await p.getByTestId('admin-advisor').click()
     await expect(p.getByTestId('advisor')).toContainText('It is not a live AI')
     await expect(p.getByTestId('advice-line').first()).toContainText('Leave the chalet at 08:45')
     await expect(p.getByTestId('advice')).toContainText('Sober driver')
@@ -148,7 +149,7 @@ test.describe('guides and lists', () => {
     const dru = await joinAs(browser, 'ADMIN1', 'Dru', 'alex')
     const mum = await joinAs(browser, 'FAMILY1', 'Mum', 'mum')
     const p = dru.page
-    await p.getByTestId('move-card').click()
+    await p.goto('/move')
     await expect(p.getByTestId('move-day')).toContainText('About 1 h on the move, 4 legs')
     await p.getByTestId('guide-move-pineville').locator('summary').click()
     await expect(p.getByTestId('guide-move-pineville')).toContainText('Main car park, first hour free.')
@@ -219,14 +220,14 @@ test.describe('exports, looks and reset', () => {
   test('evening and sun looks, reminders list, and reset to the loaded plan', async ({ browser }) => {
     const dru = await joinAs(browser, 'ADMIN1', 'Dru', 'alex')
     const p = dru.page
-    await p.getByTestId('fab').click()
+    await p.goto('/settings')
     await p.getByRole('tab', { name: 'Sun' }).click()
     await expect(p.locator('html')).toHaveAttribute('data-theme', 'sun')
     await p.getByRole('tab', { name: 'Evening' }).click()
     await expect(p.locator('html')).toHaveAttribute('data-theme', 'dark')
     await p.getByRole('tab', { name: 'Snow' }).click()
     await expect(p.locator('html')).not.toHaveAttribute('data-theme', /.+/)
-    await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await p.goto('/')
 
     await block(p, 'a-drive').click()
     await p.getByRole('button', { name: '+30 min' }).click()

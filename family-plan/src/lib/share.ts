@@ -2,30 +2,31 @@ import type { Day } from '../sync/types'
 import { toast } from './bus'
 import { sortBlocks } from './timeline'
 import { hm, longDate } from './time'
+import { tr } from '../i18n'
 
 /** Plain text day plan, formatted the way WhatsApp renders it. */
 export function dayText(day: Day): string {
   const lines: string[] = [`*${longDate(day.date)}*`, `_${day.title}_`, '']
   for (const b of sortBlocks(day.blocks)) {
-    const who = b.who && b.who !== 'Everyone' ? ` (${b.who})` : ''
+    const who = b.who && !['Everyone', 'Tutti'].includes(b.who) ? ` (${b.who})` : ''
     lines.push(`${b.label ?? hm(b.start)}  ${b.title}${who}`)
   }
-  if (day.lastLift != null) lines.push('', `Last lift: ${hm(day.lastLift)}`)
-  if (day.watch) lines.push('', `Watch out: ${day.watch}`)
+  if (day.lastLift != null) lines.push('', tr('Last lift: {0}', { 0: hm(day.lastLift) }))
+  if (day.watch) lines.push('', tr('Watch out: {0}', { 0: day.watch }))
   return lines.join('\n')
 }
 
 export const whatsappUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`
 
-export async function copyText(text: string, done = 'Copied') {
-  try { await navigator.clipboard.writeText(text); toast(done, 'ok') } catch { toast('Copy did not work on this phone. Press and hold the text instead.', 'warn') }
+export async function copyText(text: string, done = tr('Copied')) {
+  try { await navigator.clipboard.writeText(text); toast(done, 'ok') } catch { toast(tr('Copy did not work on this phone. Press and hold the text instead.'), 'warn') }
 }
 
 export async function shareText(text: string, title?: string) {
   if (navigator.share) {
     try { await navigator.share({ text, title }); return } catch (e) { if ((e as Error).name === 'AbortError') return }
   }
-  await copyText(text, 'Copied. Paste it into WhatsApp.')
+  await copyText(text, tr('Copied. Paste it into WhatsApp.'))
 }
 
 export function download(name: string, mime: string, content: BlobPart) {
@@ -67,7 +68,7 @@ export async function dayPdf(day: Day, tripName: string): Promise<Blob> {
   for (const l of doc.splitTextToSize(day.title, W - 2 * M)) { doc.text(l, M, y); y += 17 }
   y += 10
   for (const b of sortBlocks(day.blocks)) {
-    const head = doc.splitTextToSize(`${b.title}${b.who && b.who !== 'Everyone' ? `  (${b.who})` : ''}`, W - 2 * M - 64) as string[]
+    const head = doc.splitTextToSize(`${b.title}${b.who && !['Everyone', 'Tutti'].includes(b.who) ? `  (${b.who})` : ''}`, W - 2 * M - 64) as string[]
     const detail = b.detail ? (doc.setFontSize(10), doc.splitTextToSize(b.detail, W - 2 * M - 64) as string[]) : []
     room(head.length * 15 + detail.length * 12.5 + 14)
     doc.setDrawColor(213, 223, 227).line(M, y - 12, W - M, y - 12)
@@ -79,8 +80,8 @@ export async function dayPdf(day: Day, tripName: string): Promise<Blob> {
     for (const l of detail) { doc.text(l, M + 64, y); y += 12.5 }
     y += 12
   }
-  const notes: [string, string][] = [['Lunch and dinner', day.meals], ['Watch out', day.watch]]
-  if (day.lastLift != null) notes.unshift(['Last lift', hm(day.lastLift)])
+  const notes: [string, string][] = [[tr('Lunch and dinner'), day.meals], [tr('Watch out'), day.watch]]
+  if (day.lastLift != null) notes.unshift([tr('Last lift'), hm(day.lastLift)])
   for (const [t, body] of notes) {
     if (!body) continue
     doc.setFontSize(10)

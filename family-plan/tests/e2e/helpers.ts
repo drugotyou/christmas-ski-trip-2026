@@ -19,6 +19,8 @@ export interface User { ctx: BrowserContext; page: Page }
 /** Opens a fresh phone, follows the invite link and goes through onboarding. */
 export async function joinAs(browser: Browser, code: string, name: string, who?: string): Promise<User> {
   const ctx = await browser.newContext(PHONE)
+  // Tests look at the full day. The simple one step view has its own test.
+  await ctx.addInitScript(() => { if (!localStorage.getItem('bozel-simple')) localStorage.setItem('bozel-simple', '0') })
   const page = await ctx.newPage()
   await page.clock.install({ time: NOW })
   await page.goto(`/join/${code}`)
@@ -34,7 +36,8 @@ export async function joinAs(browser: Browser, code: string, name: string, who?:
 
 export const block = (page: Page, id: string) => page.getByTestId(`block-${id}`).first()
 export const timeOf = (page: Page, id: string) => page.getByTestId(`time-${id}`).first()
-export const tab = (page: Page, name: string) => page.getByTestId(`tab-${name}`).click()
+/** Opens a section. Money, the full restaurant list and the full activity list are no longer tabs, so those are opened by address. */
+export const tab = (page: Page, name: string) => (name === 'money' ? page.goto('/money') : name === 'do' ? page.goto('/do') : name === 'eat' ? page.goto('/eat-all') : page.getByTestId(`tab-${name}`).click())
 /** Close the open bottom sheet. */
 export async function closeSheet(page: Page) {
   const d = page.getByRole('dialog')

@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 // Shared data shapes. Everything the app stores is a small JSON document.
 
 export type Role = 'admin' | 'family' | 'friend'
@@ -18,8 +19,8 @@ export interface Session { token: string; me: Me; trip: { id: string; name: stri
 export type BlockType = 'home' | 'drive' | 'ski' | 'lesson' | 'lunch' | 'apres' | 'spa' | 'activity' | 'dinner' | 'sleep'
 export const BLOCK_TYPES: BlockType[] = ['home', 'drive', 'ski', 'lesson', 'lunch', 'apres', 'spa', 'activity', 'dinner', 'sleep']
 export const TYPE_LABEL: Record<BlockType, string> = {
-  home: 'Home', drive: 'Drive', ski: 'Ski', lesson: 'Lesson', lunch: 'Lunch', apres: 'Après',
-  spa: 'Spa', activity: 'Activity', dinner: 'Dinner', sleep: 'Sleep',
+  home: tr('Home'), drive: tr('Drive'), ski: tr('Ski'), lesson: tr('Lesson'), lunch: tr('Lunch'), apres: tr('Après'),
+  spa: tr('Spa'), activity: tr('Activity'), dinner: tr('Dinner'), sleep: tr('Sleep'),
 }
 
 export interface Travel { min: number; back?: number; mode?: 'drive' | 'bus' | 'taxi' | 'lift' | 'walk'; from?: string; to?: string; cost?: number }
@@ -156,7 +157,7 @@ export interface Act {
 export type BookStatus = 'tobook' | 'requested' | 'confirmed' | 'paid' | 'cancelled'
 export const BOOK_STATUS: BookStatus[] = ['tobook', 'requested', 'confirmed', 'paid', 'cancelled']
 export const BOOK_LABEL: Record<BookStatus, string> = {
-  tobook: 'To book', requested: 'Requested', confirmed: 'Confirmed', paid: 'Paid', cancelled: 'Cancelled',
+  tobook: tr('To book'), requested: tr('Requested'), confirmed: tr('Confirmed'), paid: tr('Paid'), cancelled: tr('Cancelled'),
 }
 
 export interface Book {

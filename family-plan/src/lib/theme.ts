@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { parisNow } from './time'
+import { tr } from '../i18n'
 
 // Three looks: snow (day), evening (dark) and sun (maximum contrast for glare on the slopes).
 export type ThemeMode = 'auto' | 'light' | 'dark' | 'sun'
@@ -32,4 +33,4 @@ export function setMode(mode: ThemeMode) {
 export function useThemeMode(): ThemeMode {
   return useSyncExternalStore((fn) => { subs.add(fn); return () => { subs.delete(fn) } }, getMode)
 }
-export const THEME_LABEL: Record<ThemeMode, string> = { auto: 'Auto', light: 'Snow', dark: 'Evening', sun: 'Sun' }
+export const THEME_LABEL: Record<ThemeMode, string> = { auto: tr('Auto'), light: tr('Snow'), dark: tr('Evening'), sun: tr('Sun') }

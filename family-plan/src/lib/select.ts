@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { getData, getDoc, listDocs, me, put, remove, uid, useDoc, useDocs, useMe } from '../sync/store'
 import type { Act, Book, BookStatus, Day, Doc, Guide, Person, Rest, Trip } from '../sync/types'
 import { parisNow } from './time'
+import { tr } from '../i18n'
 
 export const useTrip = () => useDoc<Trip>('trip')?.data
 
@@ -30,9 +31,9 @@ export function useMembers(): MemberK[] {
   return useMemo(() => docs.map((d) => ({ ...d.data, id: d.id.slice(7) })).sort((a, b) => (a.joined ?? '').localeCompare(b.joined ?? '')), [docs])
 }
 export function memberName(id?: string | null): string {
-  if (!id) return 'Someone'
-  if (id === me()?.id) return 'You'
-  return getData<MemberK>(`member:${id}`)?.name ?? 'Someone'
+  if (!id) return tr('Someone')
+  if (id === me()?.id) return tr('You')
+  return getData<MemberK>(`member:${id}`)?.name ?? tr('Someone')
 }
 export function memberColor(id?: string | null): string {
   return (id && getData<MemberK>(`member:${id}`)?.color) || '#51616f'

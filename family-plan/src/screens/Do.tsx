@@ -9,17 +9,18 @@ import type { Act, ActCat } from '../sync/types'
 import { Comments, DayChips, Fact, VoteBar } from '../ui/bits'
 import { ACT_ART, ArtTile, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
+import { tr } from '../i18n'
 
 type A = Act & { id: string }
 const CAT: { k: string; t: string; icon: string; cats: ActCat[] }[] = [
-  { k: 'apres', t: 'Après', icon: 'glass', cats: ['apres'] },
-  { k: 'spa', t: 'Spa', icon: 'waves', cats: ['spa'] },
-  { k: 'snow', t: 'Sledging', icon: 'snow', cats: ['sledge'] },
-  { k: 'animals', t: 'Dogs and horses', icon: 'paw', cats: ['dogsled', 'horse'] },
-  { k: 'event', t: 'Christmas events', icon: 'star', cats: ['event'] },
-  { k: 'easy', t: 'Easy days', icon: 'home', cats: ['shop', 'rest', 'other'] },
+  { k: 'apres', t: tr('Après'), icon: 'glass', cats: ['apres'] },
+  { k: 'spa', t: tr('Spa'), icon: 'waves', cats: ['spa'] },
+  { k: 'snow', t: tr('Sledging'), icon: 'snow', cats: ['sledge'] },
+  { k: 'animals', t: tr('Dogs and horses'), icon: 'paw', cats: ['dogsled', 'horse'] },
+  { k: 'event', t: tr('Christmas events'), icon: 'star', cats: ['event'] },
+  { k: 'easy', t: tr('Easy days'), icon: 'home', cats: ['shop', 'rest', 'other'] },
 ]
-const RANKS = ['Best party', 'Best family après', 'Best sunset terrace', 'Best late night, Dru and sister only']
+const RANKS = [tr('Best party'), tr('Best family après'), tr('Best sunset terrace'), tr('Best late night, Dru and sister only')]
 
 interface F { cat: string | null; all: boolean; brother: boolean; mum: boolean; aston: boolean; weather: boolean; book: boolean }
 const EMPTY: F = { cat: null, all: false, brother: false, mum: false, aston: false, weather: false, book: false }
@@ -35,7 +36,7 @@ export function actMatches(a: Act, f: F): boolean {
   return true
 }
 
-export function Do() {
+export function Do({ embed }: { embed?: 'apres' | 'spa' | 'activity' } = {}) {
   const search = useSearch()
   const q = useMemo(() => new URLSearchParams(search), [search])
   const [, go] = useLocation()
@@ -43,36 +44,40 @@ export function Do() {
   const [seg, setSeg] = useState<'all' | 'apres'>(() => (q.get('seg') === 'apres' ? 'apres' : 'all'))
   const [f, setF] = useState<F>(EMPTY)
   const [open, setOpen] = useState<string | null>(() => q.get('open'))
-  const list = useMemo(() => acts.filter((a) => actMatches(a, f)).sort((a, b) => Number(!!a.adultsOnly) - Number(!!b.adultsOnly) || a.name.localeCompare(b.name)), [acts, f])
+  const list = useMemo(() => acts.filter((a) => (embed ? (embed === 'activity' ? a.cat !== 'apres' && a.cat !== 'spa' : a.cat === embed) : actMatches(a, f))).sort((a, b) => Number(!!a.adultsOnly) - Number(!!b.adultsOnly) || a.name.localeCompare(b.name)), [acts, f, embed])
   const cur = acts.find((a) => a.id === open)
   const set = (p: Partial<F>) => setF((x) => ({ ...x, ...p }))
   const on = Object.values(f).filter(Boolean).length
 
   return (
     <div data-testid="do">
-      <PageHead title="Do" photo="huskies" sub="Après, spa, sledging and Christmas events. Every warning comes from the research." />
-      <div className="px-4 mt-1"><Seg label="Section" value={seg} onChange={setSeg} options={[{ v: 'all', t: 'Things to do' }, { v: 'apres', t: 'Après guide' }]} /></div>
+      {!embed && <>
+      <PageHead title={tr('Do')} photo="huskies" sub={tr('Après, spa, sledging and Christmas events. Every warning comes from the research.')} />
+      <div className="px-4 mt-1"><Seg label={tr('Section')} value={seg} onChange={setSeg} options={[{ v: 'all', t: tr('Things to do') }, { v: 'apres', t: tr('Après guide') }]} /></div>
+      </>}
       {seg === 'all' && (
         <>
-          <div className="hscroll noscroll mt-3" role="group" aria-label="Kind">
+          {!embed && <>
+          <div className="hscroll noscroll mt-3" role="group" aria-label={tr('Kind')}>
             {CAT.map((c) => <Chip key={c.k} on={f.cat === c.k} onClick={() => set({ cat: f.cat === c.k ? null : c.k })} icon={c.icon}>{c.t}</Chip>)}
           </div>
-          <div className="hscroll noscroll mt-2" role="group" aria-label="Who and when">
-            <Chip on={f.all} onClick={() => set({ all: !f.all })}>All of us</Chip>
-            <Chip on={f.brother} onClick={() => set({ brother: !f.brother })}>Fine for brother</Chip>
-            <Chip on={f.mum} onClick={() => set({ mum: !f.mum })}>Fine for Mum</Chip>
-            <Chip on={f.aston} onClick={() => set({ aston: !f.aston })} icon="paw">Aston can come</Chip>
-            <Chip on={f.weather} onClick={() => set({ weather: !f.weather })}>Bad weather</Chip>
-            <Chip on={f.book} onClick={() => set({ book: !f.book })}>Book ahead</Chip>
+          <div className="hscroll noscroll mt-2" role="group" aria-label={tr('Who and when')}>
+            <Chip on={f.all} onClick={() => set({ all: !f.all })}>{tr('All of us')}</Chip>
+            <Chip on={f.brother} onClick={() => set({ brother: !f.brother })}>{tr('Fine for brother')}</Chip>
+            <Chip on={f.mum} onClick={() => set({ mum: !f.mum })}>{tr('Fine for Mum')}</Chip>
+            <Chip on={f.aston} onClick={() => set({ aston: !f.aston })} icon="paw">{tr('Aston can come')}</Chip>
+            <Chip on={f.weather} onClick={() => set({ weather: !f.weather })}>{tr('Bad weather')}</Chip>
+            <Chip on={f.book} onClick={() => set({ book: !f.book })}>{tr('Book ahead')}</Chip>
           </div>
           <div className="px-4 mt-3 flex items-center gap-3">
-            <p className="font-semibold num flex-1" data-testid="act-count">{list.length} of {acts.length} ideas</p>
-            {on > 0 && <button type="button" className="btn btn-line press !min-h-[2.6rem]" onClick={() => setF(EMPTY)}>Clear filters</button>}
+            <p className="font-semibold num flex-1" data-testid="act-count">{list.length} {tr('of')} {acts.length} {tr('ideas')}</p>
+            {on > 0 && <button type="button" className="btn btn-line press !min-h-[2.6rem]" onClick={() => setF(EMPTY)}>{tr('Clear filters')}</button>}
           </div>
+          </>}
           <ul className="px-4 mt-3 space-y-3">
             {list.map((a) => <li key={a.id}><ActCard a={a} onOpen={() => setOpen(a.id)} /></li>)}
           </ul>
-          {list.length === 0 && <Empty icon="peak" title="Nothing matches">Take one filter off.</Empty>}
+          {list.length === 0 && <Empty icon="peak" title={tr('Nothing matches')}>{tr('Take one filter off.')}</Empty>}
         </>
       )}
       {seg === 'apres' && <ApresGuide acts={acts} onOpen={setOpen} />}
@@ -87,7 +92,6 @@ function ActCard({ a, onOpen }: { a: A; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`act-${a.id.slice(4)}`}>
       <div className="flex items-start gap-3">
-        <ArtTile name={ACT_ART[a.cat] ?? 'peak'} tone={toneFor(a.name)} size={54} />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.12rem] leading-snug">{a.name}</p>
           <p className="text-ink2">{a.village}</p>
@@ -96,9 +100,9 @@ function ActCard({ a, onOpen }: { a: A; onOpen: () => void }) {
       <p className="mt-2 clamp3">{a.what}</p>
       <div className="flex flex-wrap gap-1.5 mt-2.5">
         {a.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        {a.price && <span className="tag">{a.price.length > 30 ? 'Price inside' : a.price}</span>}
-        {!a.price && <span className="tag tag-warn">Price: to confirm</span>}
-        {a.bookAhead && <span className="tag">Book ahead</span>}
+        {a.price && <span className="tag">{a.price.length > 30 ? tr('Price inside') : a.price}</span>}
+        {!a.price && <span className="tag tag-warn">{tr('Price: to confirm')}</span>}
+        {a.bookAhead && <span className="tag">{tr('Book ahead')}</span>}
         {v.up > 0 && <span className="tag"><Icon name="thumb" size={13} /><span className="num">{v.up}</span></span>}
       </div>
       {warn.length > 0 && (
@@ -127,8 +131,8 @@ function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
       <p className="text-ink2 -mt-1">{a.village}</p>
       <div className="flex flex-wrap gap-1.5 mt-2.5 empty:hidden">
         {a.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        {a.adultsOnly && <span className="tag tag-warn">Adults only</span>}
-        {a.family && <span className="tag tag-pine">All of us</span>}
+        {a.adultsOnly && <span className="tag tag-warn">{tr('Adults only')}</span>}
+        {a.family && <span className="tag tag-pine">{tr('All of us')}</span>}
       </div>
       <p className="mt-3 text-[1.04rem]">{a.what}</p>
       {warn.length > 0 && (
@@ -138,44 +142,44 @@ function ActSheet({ a, onClose }: { a: A; onClose: () => void }) {
       )}
       <div className="flex flex-wrap gap-2 mt-4 empty:hidden">
         {a.phone && <a className="btn btn-pine press" href={tel(a.phone)}><Icon name="phone" size={19} />{a.phone}</a>}
-        {url && <a className="btn btn-soft press" href={url} target="_blank" rel="noreferrer noopener"><Icon name="link" size={19} />{a.bookUrl ? 'Booking page' : 'Website'}</a>}
-        <a className="btn btn-soft press" href={mapsUrl(`${a.name} ${a.village}`)} target="_blank" rel="noreferrer noopener"><Icon name="map" size={19} />Map</a>
+        {url && <a className="btn btn-soft press" href={url} target="_blank" rel="noreferrer noopener"><Icon name="link" size={19} />{a.bookUrl ? tr('Booking page') : tr('Website')}</a>}
+        <a className="btn btn-soft press" href={mapsUrl(`${a.name} ${a.village}`)} target="_blank" rel="noreferrer noopener"><Icon name="map" size={19} />{tr('Map')}</a>
       </div>
       <div className="card px-4 py-1 mt-4">
-        <Fact label="When">{a.when}</Fact>
-        <Fact label="Price">{a.price ?? 'To confirm'}</Fact>
-        <Fact label="Best day">{a.best}</Fact>
-        <Fact label="Best time">{a.peak}</Fact>
-        <Fact label="Music">{a.music}</Fact>
-        <Fact label="Crowd">{a.crowd}</Fact>
-        <Fact label="Brother, 14">{a.minor ? `${a.minor === 'yes' ? 'Yes' : a.minor === 'limited' ? 'With limits' : 'No'}.${a.minorNote ? ` ${a.minorNote}` : ''}` : undefined}</Fact>
-        <Fact label="Aston">{a.dog === 'yes' ? 'Can come' : a.dog === 'no' ? 'Cannot come' : 'To confirm'}</Fact>
-        <Fact label="Last lift and getting back">{a.lastLift}</Fact>
-        <Fact label="Ski access">{a.skiAccess}</Fact>
-        <Fact label="Taxi">{a.taxi}</Fact>
-        <Fact label="Entry and tables">{a.entry}</Fact>
-        <Fact label="Drive from Bozel">{a.driveMin != null ? `About ${a.driveMin} minutes` : undefined}</Fact>
-        <Fact label="Dress">{a.dress}</Fact>
+        <Fact label={tr('When')}>{a.when}</Fact>
+        <Fact label={tr('Price')}>{a.price ?? tr('To confirm')}</Fact>
+        <Fact label={tr('Best day')}>{a.best}</Fact>
+        <Fact label={tr('Best time')}>{a.peak}</Fact>
+        <Fact label={tr('Music')}>{a.music}</Fact>
+        <Fact label={tr('Crowd')}>{a.crowd}</Fact>
+        <Fact label={tr('Brother, 14')}>{a.minor ? `${a.minor === 'yes' ? tr('Yes') : a.minor === 'limited' ? tr('With limits') : tr('No')}.${a.minorNote ? ` ${a.minorNote}` : ''}` : undefined}</Fact>
+        <Fact label={tr('Aston')}>{a.dog === 'yes' ? tr('Can come') : a.dog === 'no' ? tr('Cannot come') : tr('To confirm')}</Fact>
+        <Fact label={tr('Last lift and getting back')}>{a.lastLift}</Fact>
+        <Fact label={tr('Ski access')}>{a.skiAccess}</Fact>
+        <Fact label={tr('Taxi')}>{a.taxi}</Fact>
+        <Fact label={tr('Entry and tables')}>{a.entry}</Fact>
+        <Fact label={tr('Drive from Bozel')}>{a.driveMin != null ? tr('About {0} minutes', { 0: a.driveMin }) : undefined}</Fact>
+        <Fact label={tr('Dress')}>{a.dress}</Fact>
       </div>
       <Tbc items={a.tbc} />
 
       {blocked
-        ? <div className="mt-5"><Note kind="warn">Not on offer for this trip: it is 18 plus and the family does things together.</Note></div>
+        ? <div className="mt-5"><Note kind="warn">{tr('Not on offer for this trip: it is 18 plus and the family does things together.')}</Note></div>
         : (
           <>
-            <p className="font-bold mt-5 mb-2">{admin ? 'Add to a day' : 'Suggest for a day'}</p>
+            <p className="font-bold mt-5 mb-2">{admin ? tr('Add to a day') : tr('Suggest for a day')}</p>
             <div className="-mx-4"><DayChips days={days} value={date} onChange={setDate} today={now.date} /></div>
-            <label className="block mt-2.5"><span className="font-semibold">Start</span><input type="time" step={300} className="field num mt-1" value={time} onChange={(e) => setTime(e.target.value)} data-testid="act-time" /></label>
+            <label className="block mt-2.5"><span className="font-semibold">{tr('Start')}</span><input type="time" step={300} className="field num mt-1" value={time} onChange={(e) => setTime(e.target.value)} data-testid="act-time" /></label>
             <button type="button" className="btn btn-pine press w-full mt-3" disabled={!day || !time} data-testid="act-add"
               onClick={() => { addActToDay(day!.date, a.id, a, toMin(time)); onClose(); if (admin) go(`/days/${day!.date}`) }}>
-              {admin ? `Add to ${day ? shortDate(day.date) : 'a day'} at ${time ? hm(toMin(time)) : ''}` : 'Send to Dru'}
+              {admin ? tr('Add to {0} at {1}', { 0: day ? shortDate(day.date) : tr('a day'), 1: time ? hm(toMin(time)) : '' }) : tr('Send to Dru')}
             </button>
           </>
         )}
 
-      <p className="font-bold mt-6 mb-2">Family vote</p>
+      <p className="font-bold mt-6 mb-2">{tr('Family vote')}</p>
       <VoteBar target={a.id} />
-      <div className="mt-3"><Comments target={a.id} placeholder="Say what you think" /></div>
+      <div className="mt-3"><Comments target={a.id} placeholder={tr('Say what you think')} /></div>
       <Sources src={a.src} checked={a.checked} />
     </Sheet>
   )
@@ -189,12 +193,12 @@ function ApresGuide({ acts, onOpen }: { acts: A[]; onOpen: (id: string) => void 
   return (
     <div className="px-4 mt-4">
       <Note kind="warn">
-        <span className="font-bold">House rules.</span>
+        <span className="font-bold">{tr('House rules.')}</span>
         <ul className="mt-1 space-y-1 list-disc pl-4">
-          {(rules.length ? rules : ['A sober driver is named at breakfast.', 'Never ski or drive after drinking.']).map((r) => <li key={r}>{r}</li>)}
+          {(rules.length ? rules : [tr('A sober driver is named at breakfast.'), tr('Never ski or drive after drinking.')]).map((r) => <li key={r}>{r}</li>)}
         </ul>
       </Note>
-      <h2 className="font-bold text-[1.2rem] mt-5 mb-2">Our picks</h2>
+      <h2 className="font-bold text-[1.2rem] mt-5 mb-2">{tr('Our picks')}</h2>
       <ul className="space-y-3">
         {ranked.map(({ l, a }) => (
           <li key={l}>
@@ -207,24 +211,24 @@ function ApresGuide({ acts, onOpen }: { acts: A[]; onOpen: (id: string) => void 
           </li>
         ))}
       </ul>
-      <h2 className="font-bold text-[1.2rem] mt-7 mb-2">Every venue</h2>
+      <h2 className="font-bold text-[1.2rem] mt-7 mb-2">{tr('Every venue')}</h2>
       <ul className="space-y-3">
         {apres.map((a) => (
           <li key={a.id}>
             <button type="button" className="press card w-full text-left p-4" onClick={() => onOpen(a.id)} data-testid={`apres-${a.id.slice(4)}`}>
               <span className="flex items-start gap-2">
                 <span className="flex-1 min-w-0"><span className="block font-bold text-[1.1rem]">{a.name}</span><span className="block text-ink2">{a.village}</span></span>
-                {a.adultsOnly ? <span className="tag tag-warn">Adults only</span> : a.family ? <span className="tag tag-pine">Family</span> : <span className="tag">Mixed</span>}
+                {a.adultsOnly ? <span className="tag tag-warn">{tr('Adults only')}</span> : a.family ? <span className="tag tag-pine">{tr('Family')}</span> : <span className="tag">{tr('Mixed')}</span>}
               </span>
               <span className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 mt-2.5 text-[0.97rem]">
-                {a.best && <><span className="font-bold text-ink2">Best day</span><span>{a.best}</span></>}
-                {a.peak && <><span className="font-bold text-ink2">Best time</span><span className="num">{a.peak}</span></>}
-                {a.music && <><span className="font-bold text-ink2">Music</span><span>{a.music}</span></>}
-                {a.crowd && <><span className="font-bold text-ink2">Crowd</span><span>{a.crowd}</span></>}
-                {a.lastLift && <><span className="font-bold text-ink2">Last lift</span><span>{a.lastLift}</span></>}
-                {a.minor && <><span className="font-bold text-ink2">Brother</span><span>{a.minor === 'yes' ? 'Yes' : a.minor === 'limited' ? 'With limits' : 'No'}{a.minorNote ? `: ${a.minorNote}` : ''}</span></>}
+                {a.best && <><span className="font-bold text-ink2">{tr('Best day')}</span><span>{a.best}</span></>}
+                {a.peak && <><span className="font-bold text-ink2">{tr('Best time')}</span><span className="num">{a.peak}</span></>}
+                {a.music && <><span className="font-bold text-ink2">{tr('Music')}</span><span>{a.music}</span></>}
+                {a.crowd && <><span className="font-bold text-ink2">{tr('Crowd')}</span><span>{a.crowd}</span></>}
+                {a.lastLift && <><span className="font-bold text-ink2">{tr('Last lift')}</span><span>{a.lastLift}</span></>}
+                {a.minor && <><span className="font-bold text-ink2">{tr('Brother')}</span><span>{a.minor === 'yes' ? tr('Yes') : a.minor === 'limited' ? tr('With limits') : tr('No')}{a.minorNote ? `: ${a.minorNote}` : ''}</span></>}
               </span>
-              {a.tbc?.length ? <span className="block mt-2 text-warn text-[0.94rem] font-semibold">To confirm: {a.tbc.join(', ')}.</span> : null}
+              {a.tbc?.length ? <span className="block mt-2 text-warn text-[0.94rem] font-semibold">{tr('To confirm:')} {a.tbc.join(', ')}.</span> : null}
             </button>
           </li>
         ))}

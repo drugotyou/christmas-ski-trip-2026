@@ -47,7 +47,7 @@ test('installable, and opens with no signal after the first visit', async ({ bro
   await p2.goto('/join/FAMILY1')
   await p2.getByTestId('join-name').fill('Mum')
   await p2.getByTestId('join-go').click()
-  await p2.getByTestId('who-mum').click()
+  await p2.getByTestId('who-skip').click()
   await p2.getByTestId('tour-skip').click()
   await expect(p2.getByTestId('block-a-wake')).toHaveAttribute('data-done', 'true')
   await other.close()

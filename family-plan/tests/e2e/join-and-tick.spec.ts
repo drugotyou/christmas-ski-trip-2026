@@ -71,12 +71,10 @@ test.describe('ticking', () => {
     await expect(b).toHaveAttribute('data-done', 'false')
     await expect(block(mum.page, 'a-bfast')).toHaveAttribute('data-done', 'false')
 
-    // Family can tick too, and the centre button ticks the next open step.
+    // Family can tick too, and so can Dru.
     await block(mum.page, 'a-dog').getByRole('checkbox').click()
     await expect(block(dru.page, 'a-dog')).toContainText('Ticked by Mum')
-    await dru.page.getByTestId('fab').click()
-    await expect(dru.page.getByTestId('tick-next')).toContainText('Morning ski')
-    await dru.page.getByTestId('tick-next').click()
+    await block(dru.page, 'a-ski').getByRole('checkbox').click()
     await expect(block(dru.page, 'a-ski')).toHaveAttribute('data-done', 'true')
     await expect(block(mum.page, 'a-ski')).toHaveAttribute('data-done', 'true')
 

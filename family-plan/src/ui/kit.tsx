@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from 'react-dom'
 import { onToast, type ToastMsg } from '../lib/bus'
 import type { Src } from '../sync/types'
+import { tr } from '../i18n'
 
 // ---------- Icons: one small hand-drawn set, stroke only ----------
 const P: Record<string, string> = {
@@ -119,11 +120,11 @@ export function Sources({ src, checked }: { src?: Src[]; checked?: string }) {
   if (!src?.length) return null
   return (
     <div className="flex flex-wrap items-center gap-2 mt-3">
-      <span className="text-[0.9rem] text-ink2 font-semibold">Sources</span>
+      <span className="text-[0.9rem] text-ink2 font-semibold">{tr('Sources')}</span>
       {src.map((s, i) => s.u
         ? <a key={i} href={s.u} target="_blank" rel="noreferrer noopener" className="tag press underline decoration-1 underline-offset-2">{s.t}<Icon name="ext" size={14} /></a>
         : <span key={i} className="tag">{s.t}</span>)}
-      {checked && <span className="text-[0.9rem] text-ink2">Checked {checked}</span>}
+      {checked && <span className="text-[0.9rem] text-ink2">{tr('Checked')} {checked}</span>}
     </div>
   )
 }
@@ -132,7 +133,7 @@ export function Tbc({ items }: { items?: string[] }) {
   if (!items?.length) return null
   return (
     <div className="mt-3 rounded-2xl bg-warnsoft text-warn px-3.5 py-2.5 text-[0.95rem]">
-      <span className="font-bold">To confirm: </span>{items.join(', ')}.
+      <span className="font-bold">{tr('To confirm:')} </span>{items.join(', ')}.
     </div>
   )
 }
@@ -166,7 +167,7 @@ export function PageHead({ title, sub, back, right, photo }: { title: string; su
           <div className="scrim" />
           <div className="absolute top-0 inset-x-0 p-3 safe-t flex items-center gap-2">
             {back && (
-              <button type="button" onClick={back} aria-label="Back" className="press grid place-items-center w-12 h-12 mt-1 rounded-full bg-white/90 text-[#0f2a20] shrink-0">
+              <button type="button" onClick={back} aria-label={tr('Back')} className="press grid place-items-center w-12 h-12 mt-1 rounded-full bg-white/90 text-[#0f2a20] shrink-0">
                 <Icon name="left" />
               </button>
             )}
@@ -184,7 +185,7 @@ export function PageHead({ title, sub, back, right, photo }: { title: string; su
       <div className="px-4 pt-4 pb-2">
         <div className="flex items-center gap-3">
           {back && (
-            <button type="button" onClick={back} aria-label="Back" className="press grid place-items-center w-12 h-12 -ml-1 rounded-full bg-surface2 border-2 border-line shrink-0">
+            <button type="button" onClick={back} aria-label={tr('Back')} className="press grid place-items-center w-12 h-12 -ml-1 rounded-full bg-surface2 border-2 border-line shrink-0">
               <Icon name="left" />
             </button>
           )}
@@ -255,7 +256,7 @@ export function Sheet({ open, onClose, title, children, footer }: { open: boolea
               <div className="mx-auto w-11 h-1.5 rounded-full bg-line" />
               <div className="flex items-center gap-2 px-4 pt-2">
                 <h2 className="serif text-[1.45rem] flex-1 min-w-0">{title}</h2>
-                <button type="button" aria-label="Close" onClick={onClose} onPointerDown={(e) => e.stopPropagation()} className="press grid place-items-center w-12 h-12 rounded-full bg-surface2 border-2 border-line shrink-0">
+                <button type="button" aria-label={tr('Close')} onClick={onClose} onPointerDown={(e) => e.stopPropagation()} className="press grid place-items-center w-12 h-12 rounded-full bg-surface2 border-2 border-line shrink-0">
                   <Icon name="x" />
                 </button>
               </div>

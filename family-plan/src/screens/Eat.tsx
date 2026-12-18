@@ -14,10 +14,11 @@ import { Comments, CopyBlock, DayChips, Fact, StatusTag, VoteBar } from '../ui/b
 import { ArtTile, restArt, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
 import { TaskSheet } from './Friend'
+import { tr } from '../i18n'
 
 type R = Rest & { id: string }
-const AREA: Record<string, string> = { courchevel: 'Courchevel', latania: 'La Tania', meribel: 'Méribel', valthorens: 'Val Thorens', bozel: 'Bozel' }
-const RANK_ORDER = ['Best exclusive', 'Best value', 'Best family lunch', 'Best family dinner', 'Best fondue', 'Best terrace lunch', 'Best Christmas Eve', 'Best Christmas Day']
+const AREA: Record<string, string> = { courchevel: tr('Courchevel'), latania: tr('La Tania'), meribel: tr('Méribel'), valthorens: tr('Val Thorens'), bozel: tr('Bozel') }
+const RANK_ORDER = [tr('Best exclusive'), tr('Best value'), tr('Best family lunch'), tr('Best family dinner'), tr('Best fondue'), tr('Best terrace lunch'), tr('Best Christmas Eve'), tr('Best Christmas Day')]
 
 interface F { meal: 'lunch' | 'dinner' | null; area: string | null; price: number | null; dog: boolean; bookNow: boolean; freeCancel: boolean; mum: boolean; terrace: boolean; fondue: boolean; vibe: 'lively' | 'quiet' | null }
 const EMPTY: F = { meal: null, area: null, price: null, dog: false, bookNow: false, freeCancel: false, mum: false, terrace: false, fondue: false, vibe: null }
@@ -36,7 +37,7 @@ export function matches(r: Rest, f: F): boolean {
   return true
 }
 
-export function Eat() {
+export function Eat({ embed }: { embed?: 'lunch' | 'dinner' } = {}) {
   const search = useSearch()
   const q = useMemo(() => new URLSearchParams(search), [search])
   const [, go] = useLocation()
@@ -50,7 +51,7 @@ export function Eat() {
   const pickDay = days.find((d) => d.date === pickDate)
   const pickSlot = pickDay?.blocks.find((b) => b.id === pickBlock)
   const slot = (pickSlot?.slot ?? (pickSlot?.type === 'dinner' ? 'dinner' : 'lunch')) as 'lunch' | 'dinner'
-  const eff = pick ? { ...f, meal: f.meal ?? slot } : f
+  const eff = embed ? { ...f, meal: embed } : pick ? { ...f, meal: f.meal ?? slot } : f
 
   const list = useMemo(() => rests.filter((r) => matches(r, eff)).sort((a, b) => Number(!!b.inPlan) - Number(!!a.inPlan) || (b.ranks?.length ?? 0) - (a.ranks?.length ?? 0) || a.name.localeCompare(b.name)), [rests, eff])
   const cur = rests.find((r) => r.id === open)
@@ -59,41 +60,43 @@ export function Eat() {
 
   return (
     <div data-testid="eat">
-      <PageHead title="Eat" photo="bozel" sub="Every table from the plan and the research, with its source." />
-      <div className="px-4 mt-1"><Seg label="Section" value={seg} onChange={setSeg} options={[{ v: 'all', t: 'Restaurants' }, { v: 'best', t: 'Best of' }, { v: 'brief', t: 'Brief' }]} /></div>
+      {!embed && <PageHead title={tr('Eat')} photo="bozel" sub={tr('Every table from the plan and the research, with its source.')} />}
+      {!embed && <div className="px-4 mt-1"><Seg label={tr('Section')} value={seg} onChange={setSeg} options={[{ v: 'all', t: tr('Restaurants') }, { v: 'best', t: tr('Best of') }, { v: 'brief', t: tr('Brief') }]} /></div>}
 
       {seg === 'all' && (
         <>
           {pick && pickDay && (
-            <div className="mx-4 mt-3"><Note kind="pine"><span className="font-bold">Choosing {slot} for {shortDate(pickDay.date)}.</span> Tap a place, then Choose. The timeline updates the travel time. <button type="button" className="underline font-bold" onClick={() => go('/eat')}>Stop choosing</button></Note></div>
+            <div className="mx-4 mt-3"><Note kind="pine"><span className="font-bold">{tr('Choosing')} {slot} {tr('for')} {shortDate(pickDay.date)}.</span> {tr('Tap a place, then Choose. The timeline updates the travel time.')} <button type="button" className="underline font-bold" onClick={() => go('/eat')}>{tr('Stop choosing')}</button></Note></div>
           )}
-          <div className="hscroll noscroll mt-3" role="group" aria-label="Filters">
-            <Chip on={eff.meal === 'lunch'} onClick={() => set({ meal: f.meal === 'lunch' ? null : 'lunch' })}>Lunch</Chip>
-            <Chip on={eff.meal === 'dinner'} onClick={() => set({ meal: f.meal === 'dinner' ? null : 'dinner' })}>Dinner</Chip>
-            <Chip on={f.dog} onClick={() => set({ dog: !f.dog })} icon="paw">Dog allowed</Chip>
-            <Chip on={f.mum} onClick={() => set({ mum: !f.mum })}>Mum without skis</Chip>
-            <Chip on={f.bookNow} onClick={() => set({ bookNow: !f.bookNow })}>Book now</Chip>
-            <Chip on={f.freeCancel} onClick={() => set({ freeCancel: !f.freeCancel })}>Free cancellation</Chip>
-            <Chip on={f.terrace} onClick={() => set({ terrace: !f.terrace })}>Terrace</Chip>
-            <Chip on={f.fondue} onClick={() => set({ fondue: !f.fondue })}>Fondue</Chip>
-            <Chip on={f.vibe === 'lively'} onClick={() => set({ vibe: f.vibe === 'lively' ? null : 'lively' })}>Lively</Chip>
-            <Chip on={f.vibe === 'quiet'} onClick={() => set({ vibe: f.vibe === 'quiet' ? null : 'quiet' })}>Quiet</Chip>
+          {!embed && <>
+          <div className="hscroll noscroll mt-3" role="group" aria-label={tr('Filters')}>
+            <Chip on={eff.meal === 'lunch'} onClick={() => set({ meal: f.meal === 'lunch' ? null : 'lunch' })}>{tr('Lunch')}</Chip>
+            <Chip on={eff.meal === 'dinner'} onClick={() => set({ meal: f.meal === 'dinner' ? null : 'dinner' })}>{tr('Dinner')}</Chip>
+            <Chip on={f.dog} onClick={() => set({ dog: !f.dog })} icon="paw">{tr('Dog allowed')}</Chip>
+            <Chip on={f.mum} onClick={() => set({ mum: !f.mum })}>{tr('Mum without skis')}</Chip>
+            <Chip on={f.bookNow} onClick={() => set({ bookNow: !f.bookNow })}>{tr('Book now')}</Chip>
+            <Chip on={f.freeCancel} onClick={() => set({ freeCancel: !f.freeCancel })}>{tr('Free cancellation')}</Chip>
+            <Chip on={f.terrace} onClick={() => set({ terrace: !f.terrace })}>{tr('Terrace')}</Chip>
+            <Chip on={f.fondue} onClick={() => set({ fondue: !f.fondue })}>{tr('Fondue')}</Chip>
+            <Chip on={f.vibe === 'lively'} onClick={() => set({ vibe: f.vibe === 'lively' ? null : 'lively' })}>{tr('Lively')}</Chip>
+            <Chip on={f.vibe === 'quiet'} onClick={() => set({ vibe: f.vibe === 'quiet' ? null : 'quiet' })}>{tr('Quiet')}</Chip>
           </div>
-          <div className="hscroll noscroll mt-2" role="group" aria-label="Village and price">
+          <div className="hscroll noscroll mt-2" role="group" aria-label={tr('Village and price')}>
             {Object.entries(AREA).map(([k, v]) => <Chip key={k} on={f.area === k} onClick={() => set({ area: f.area === k ? null : k })}>{v}</Chip>)}
-            <Chip on={f.price === 40} onClick={() => set({ price: f.price === 40 ? null : 40 })}>Up to EUR 40 each</Chip>
-            <Chip on={f.price === 80} onClick={() => set({ price: f.price === 80 ? null : 80 })}>Up to EUR 80 each</Chip>
+            <Chip on={f.price === 40} onClick={() => set({ price: f.price === 40 ? null : 40 })}>{tr('Up to EUR 40 each')}</Chip>
+            <Chip on={f.price === 80} onClick={() => set({ price: f.price === 80 ? null : 80 })}>{tr('Up to EUR 80 each')}</Chip>
           </div>
           <div className="px-4 mt-3 flex items-center gap-3">
-            <p className="font-semibold num flex-1" data-testid="rest-count">{list.length} of {rests.length} places</p>
-            {on > 0 && <button type="button" className="btn btn-line press !min-h-[2.6rem]" onClick={() => setF(EMPTY)}>Clear filters</button>}
+            <p className="font-semibold num flex-1" data-testid="rest-count">{list.length} {tr('of')} {rests.length} {tr('places')}</p>
+            {on > 0 && <button type="button" className="btn btn-line press !min-h-[2.6rem]" onClick={() => setF(EMPTY)}>{tr('Clear filters')}</button>}
           </div>
-          {f.price != null && <p className="px-4 text-ink2 text-[0.94rem] mt-1">Only places that publish a price are shown. The others are marked to confirm.</p>}
-          {f.freeCancel && list.length === 0 && <div className="mx-4 mt-3"><Note kind="warn">No restaurant publishes free cancellation. Ask on the call, and book only if they say yes.</Note></div>}
+          </>}
+          {f.price != null && <p className="px-4 text-ink2 text-[0.94rem] mt-1">{tr('Only places that publish a price are shown. The others are marked to confirm.')}</p>}
+          {f.freeCancel && list.length === 0 && <div className="mx-4 mt-3"><Note kind="warn">{tr('No restaurant publishes free cancellation. Ask on the call, and book only if they say yes.')}</Note></div>}
           <ul className="px-4 mt-3 space-y-3">
             {list.map((r) => <li key={r.id}><RestCard r={r} onOpen={() => setOpen(r.id)} /></li>)}
           </ul>
-          {list.length === 0 && !f.freeCancel && <Empty icon="eat" title="Nothing matches">Take one filter off.</Empty>}
+          {list.length === 0 && !f.freeCancel && <Empty icon="eat" title={tr('Nothing matches')}>{tr('Take one filter off.')}</Empty>}
         </>
       )}
 
@@ -116,22 +119,21 @@ function RestCard({ r, onOpen }: { r: R; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`rest-${r.id.slice(5)}`}>
       <div className="flex items-start gap-3">
-        <ArtTile name={restArt(r.cuisine, r.slope)} tone={toneFor(r.name)} size={54} />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.14rem] leading-snug">{r.name}</p>
           <p className="text-ink2">{r.village}</p>
         </div>
-        {tasks[0] ? <StatusTag status={tasks[0].state?.status ?? tasks[0].book.status ?? 'tobook'} /> : <span className="tag">Idea</span>}
+        {tasks[0] ? <StatusTag status={tasks[0].state?.status ?? tasks[0].book.status ?? 'tobook'} /> : <span className="tag">{tr('Idea')}</span>}
       </div>
       <p className="mt-2 clamp2">{r.why ?? r.cuisine}</p>
       <div className="flex flex-wrap gap-1.5 mt-2.5">
-        {r.inPlan && <span className="tag tag-pine">In the plan: {r.inPlan}</span>}
+        {r.inPlan && <span className="tag tag-pine">{tr('In the plan:')} {r.inPlan}</span>}
         {r.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        <span className="tag">{r.meals.map((m) => (m === 'lunch' ? 'Lunch' : 'Dinner')).join(' and ')}</span>
-        <span className={`tag ${r.priceMax == null && r.priceMin == null ? 'tag-warn' : ''}`}>{r.priceMax != null || r.priceMin != null ? priceText(r) : 'Price: to confirm'}</span>
-        <span className={`tag ${r.dog === 'unknown' ? 'tag-warn' : ''}`}><Icon name="paw" size={13} />{r.dog === 'yes' ? 'Dogs welcome' : r.dog === 'no' ? 'No dogs' : 'Dog: to confirm'}</span>
-        {r.driveMin != null && <span className="tag num"><Icon name="car" size={13} />{r.driveMin} min from Bozel</span>}
-        {r.slope && <span className="tag"><Icon name="ski" size={13} />On the slopes</span>}
+        <span className="tag">{r.meals.map((m) => (m === 'lunch' ? tr('Lunch') : tr('Dinner'))).join(' and ')}</span>
+        <span className={`tag ${r.priceMax == null && r.priceMin == null ? 'tag-warn' : ''}`}>{r.priceMax != null || r.priceMin != null ? priceText(r) : tr('Price: to confirm')}</span>
+        <span className={`tag ${r.dog === 'unknown' ? 'tag-warn' : ''}`}><Icon name="paw" size={13} />{r.dog === 'yes' ? tr('Dogs welcome') : r.dog === 'no' ? tr('No dogs') : tr('Dog: to confirm')}</span>
+        {r.driveMin != null && <span className="tag num"><Icon name="car" size={13} />{r.driveMin} {tr('min from Bozel')}</span>}
+        {r.slope && <span className="tag"><Icon name="ski" size={13} />{tr('On the slopes')}</span>}
         {v.up > 0 && <span className="tag"><Icon name="thumb" size={13} /><span className="num">{v.up}</span></span>}
       </div>
     </button>
@@ -157,34 +159,34 @@ function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { d
       <Sheet open={!cur} onClose={onClose} title={r.name}>
         <p className="text-ink2 -mt-1">{r.village}</p>
         <div className="flex flex-wrap gap-1.5 mt-2.5">
-          {r.inPlan && <span className="tag tag-pine">In the plan: {r.inPlan}</span>}
+          {r.inPlan && <span className="tag tag-pine">{tr('In the plan:')} {r.inPlan}</span>}
           {r.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-          {r.exclusive && <span className="tag">Special table</span>}
+          {r.exclusive && <span className="tag">{tr('Special table')}</span>}
         </div>
         {r.why && <p className="mt-3 text-[1.04rem]">{r.why}</p>}
 
         <div className="flex flex-wrap gap-2 mt-4">
           {r.phone && <a className="btn btn-pine press" href={tel(r.phone)} data-testid="rest-phone"><Icon name="phone" size={19} />{r.phone}</a>}
-          {url && <a className="btn btn-soft press" href={url} target="_blank" rel="noreferrer noopener"><Icon name="link" size={19} />{r.bookUrl ? 'Booking page' : 'Website'}</a>}
-          <a className="btn btn-soft press" href={mapsUrl(`${r.name} ${r.village}`)} target="_blank" rel="noreferrer noopener"><Icon name="map" size={19} />Map</a>
+          {url && <a className="btn btn-soft press" href={url} target="_blank" rel="noreferrer noopener"><Icon name="link" size={19} />{r.bookUrl ? tr('Booking page') : tr('Website')}</a>}
+          <a className="btn btn-soft press" href={mapsUrl(`${r.name} ${r.village}`)} target="_blank" rel="noreferrer noopener"><Icon name="map" size={19} />{tr('Map')}</a>
         </div>
 
         <div className="card px-4 py-1 mt-4">
-          <Fact label="Food">{[r.cuisine, r.dish].filter(Boolean).join('. ')}</Fact>
-          <Fact label="Price per person">{r.priceMin != null || r.priceMax != null ? `${priceText(r)}${r.priceNote ? `. ${r.priceNote}` : ''}` : r.priceNote ?? 'To confirm'}</Fact>
-          <Fact label="Aston">{`${dogText(r.dog)}.${r.dogNote ? ` ${r.dogNote}` : ''}`}</Fact>
-          <Fact label="Mum, without skis">{`${r.mum === 'yes' ? 'Yes' : r.mum === 'no' ? 'No: skiers only' : 'To confirm'}.${r.mumNote ? ` ${r.mumNote}` : ''}`}</Fact>
-          <Fact label="Drive from Bozel">{r.driveMin != null ? `About ${r.driveMin} minutes` : r.slope ? 'On the slopes: reached on skis or by lift' : 'To confirm'}</Fact>
-          <Fact label="Ski access">{r.ski}</Fact>
-          <Fact label="Opening">{r.hours}</Fact>
-          <Fact label="How to book">{r.bookHow}</Fact>
-          <Fact label="Dress">{r.dress}</Fact>
-          <Fact label="Feel">{[r.vibe === 'lively' ? 'Lively' : r.vibe === 'quiet' ? 'Quiet' : r.vibe === 'mixed' ? 'Mixed' : '', r.terrace ? 'terrace' : '', r.fondue ? 'fondue' : ''].filter(Boolean).join(', ')}</Fact>
+          <Fact label={tr('Food')}>{[r.cuisine, r.dish].filter(Boolean).join('. ')}</Fact>
+          <Fact label={tr('Price per person')}>{r.priceMin != null || r.priceMax != null ? `${priceText(r)}${r.priceNote ? `. ${r.priceNote}` : ''}` : r.priceNote ?? tr('To confirm')}</Fact>
+          <Fact label={tr('Aston')}>{`${dogText(r.dog)}.${r.dogNote ? ` ${r.dogNote}` : ''}`}</Fact>
+          <Fact label={tr('Mum, without skis')}>{`${r.mum === 'yes' ? tr('Yes') : r.mum === 'no' ? tr('No: skiers only') : tr('To confirm')}.${r.mumNote ? ` ${r.mumNote}` : ''}`}</Fact>
+          <Fact label={tr('Drive from Bozel')}>{r.driveMin != null ? tr('About {0} minutes', { 0: r.driveMin }) : r.slope ? tr('On the slopes: reached on skis or by lift') : tr('To confirm')}</Fact>
+          <Fact label={tr('Ski access')}>{r.ski}</Fact>
+          <Fact label={tr('Opening')}>{r.hours}</Fact>
+          <Fact label={tr('How to book')}>{r.bookHow}</Fact>
+          <Fact label={tr('Dress')}>{r.dress}</Fact>
+          <Fact label={tr('Feel')}>{[r.vibe === 'lively' ? tr('Lively') : r.vibe === 'quiet' ? tr('Quiet') : r.vibe === 'mixed' ? tr('Mixed') : '', r.terrace ? 'terrace' : '', r.fondue ? 'fondue' : ''].filter(Boolean).join(', ')}</Fact>
         </div>
         <Tbc items={r.tbc} />
 
-        <p className="font-bold mt-5 mb-2">Booking</p>
-        {tasks.length === 0 && <p className="text-ink2">An idea for now. Choose it for a day and it joins the booking tracker.</p>}
+        <p className="font-bold mt-5 mb-2">{tr('Booking')}</p>
+        {tasks.length === 0 && <p className="text-ink2">{tr('An idea for now. Choose it for a day and it joins the booking tracker.')}</p>}
         <div className="space-y-2">
           {tasks.map((t) => (
             <button key={t.id} type="button" className="press card w-full p-3.5 flex items-center gap-3 text-left" onClick={() => setTask(t.id)} data-testid="rest-task">
@@ -194,18 +196,18 @@ function RestSheet({ r, onClose, pick }: { r: R; onClose: () => void; pick?: { d
           ))}
         </div>
 
-        <p className="font-bold mt-5 mb-2">{admin ? 'Choose for a day' : 'Suggest for a day'}</p>
+        <p className="font-bold mt-5 mb-2">{admin ? tr('Choose for a day') : tr('Suggest for a day')}</p>
         <div className="-mx-4"><DayChips days={days} value={date} onChange={setDate} /></div>
-        {r.meals.length > 1 && <div className="mt-2.5"><Seg label="Meal" value={slot} onChange={setSlot} options={[{ v: 'lunch', t: 'Lunch' }, { v: 'dinner', t: 'Dinner' }]} /></div>}
-        {day && <p className="text-ink2 text-[0.96rem] mt-2">{target ? `Replaces: ${target.title} at ${hm(target.start)}.` : `No ${slot} on that day yet: one is added at ${slot === 'lunch' ? '13:00' : '19:30'}.`}{slot === 'dinner' && r.driveMin != null ? ` Drive: ${r.driveMin} minutes each way.` : ''}</p>}
+        {r.meals.length > 1 && <div className="mt-2.5"><Seg label={tr('Meal')} value={slot} onChange={setSlot} options={[{ v: 'lunch', t: tr('Lunch') }, { v: 'dinner', t: tr('Dinner') }]} /></div>}
+        {day && <p className="text-ink2 text-[0.96rem] mt-2">{target ? tr('Replaces: {0} at {1}.', { 0: target.title, 1: hm(target.start) }) : tr('No {0} on that day yet: one is added at {1}.', { 0: slot, 1: slot === 'lunch' ? '13:00' : '19:30' })}{slot === 'dinner' && r.driveMin != null ? tr(' Drive: {0} minutes each way.', { 0: r.driveMin }) : ''}</p>}
         <button type="button" className="btn btn-pine press w-full mt-3" disabled={!day || !r.meals.includes(slot)} data-testid="rest-choose"
           onClick={() => { pickRestaurant(day!.date, slot, r.id, r, pick && pick.date === date ? pick.blockId : undefined); onClose(); if (admin) go(`/days/${day!.date}`) }}>
-          {admin ? `Choose for ${day ? shortDate(day.date) : 'a day'}` : 'Send to Dru'}
+          {admin ? tr('Choose for {0}', { 0: day ? shortDate(day.date) : tr('a day') }) : tr('Send to Dru')}
         </button>
 
-        <p className="font-bold mt-6 mb-2">Family vote</p>
+        <p className="font-bold mt-6 mb-2">{tr('Family vote')}</p>
         <VoteBar target={r.id} />
-        <div className="mt-3"><Comments target={r.id} placeholder="Say what you think" /></div>
+        <div className="mt-3"><Comments target={r.id} placeholder={tr('Say what you think')} /></div>
         <Sources src={r.src} checked={r.checked} />
       </Sheet>
       {cur && <TaskSheet id={cur.id} book={cur.book} onClose={() => setTask(null)} />}
@@ -221,7 +223,7 @@ function BestOf({ rests, onOpen }: { rests: R[]; onOpen: (id: string) => void })
   const excl = rests.filter((r) => r.exclusive)
   return (
     <div className="px-4 mt-4">
-      <Note>Our picks from the research on 18 December. Rankings are a judgement, not a rating: each one links to its sources.</Note>
+      <Note>{tr('Our picks from the research on 18 December. Rankings are a judgement, not a rating: each one links to its sources.')}</Note>
       <ul className="mt-3 space-y-3">
         {ranked.map(({ l, r }) => r.map((x) => (
           <li key={l + x.id}>
@@ -235,8 +237,8 @@ function BestOf({ rests, onOpen }: { rests: R[]; onOpen: (id: string) => void })
           </li>
         )))}
       </ul>
-      <h2 className="font-bold text-[1.2rem] mt-7 mb-2">Special tables</h2>
-      <p className="text-ink2 mb-3">The exclusive end of the valley. Book early for Christmas week, free cancellation only until the money lands.</p>
+      <h2 className="font-bold text-[1.2rem] mt-7 mb-2">{tr('Special tables')}</h2>
+      <p className="text-ink2 mb-3">{tr('The exclusive end of the valley. Book early for Christmas week, free cancellation only until the money lands.')}</p>
       <ul className="space-y-3">
         {excl.map((x) => (
           <li key={x.id}>
@@ -245,9 +247,9 @@ function BestOf({ rests, onOpen }: { rests: R[]; onOpen: (id: string) => void })
               <span className="block text-ink2">{x.village}</span>
               <span className="block mt-1.5">{x.why ?? x.cuisine}</span>
               <span className="flex flex-wrap gap-1.5 mt-2">
-                <span className={`tag ${x.priceMax == null && x.priceMin == null ? 'tag-warn' : ''}`}>{x.priceMax != null || x.priceMin != null ? priceText(x) : 'Price: to confirm'}</span>
-                {x.dress && <span className="tag"><Icon name="shirt" size={13} />{x.dress.length > 34 ? 'Dress code inside' : x.dress}</span>}
-                {x.bookNow && <span className="tag tag-warn">Book now</span>}
+                <span className={`tag ${x.priceMax == null && x.priceMin == null ? 'tag-warn' : ''}`}>{x.priceMax != null || x.priceMin != null ? priceText(x) : tr('Price: to confirm')}</span>
+                {x.dress && <span className="tag"><Icon name="shirt" size={13} />{x.dress.length > 34 ? tr('Dress code inside') : x.dress}</span>}
+                {x.bookNow && <span className="tag tag-warn">{tr('Book now')}</span>}
               </span>
             </button>
           </li>
@@ -263,36 +265,36 @@ function Brief() {
   const tasks = useBookings().filter((t) => t.book.friend)
   const [open, setOpen] = useState<string | null>(null)
   const cur = tasks.find((t) => t.id === open)
-  if (!brief) return <Empty icon="calcheck" title="No booking brief yet" />
+  if (!brief) return <Empty icon="calcheck" title={tr('No booking brief yet')} />
   return (
     <div className="px-4 mt-4">
       <p className="text-[1.04rem]">{brief.intro}</p>
       <div className="card px-4 py-1 mt-3">
-        <Fact label="Who">{brief.party}</Fact>
-        <Fact label="Name">{brief.name}</Fact>
-        <Fact label="The dog question">{brief.dog}</Fact>
-        <Fact label="Table">{brief.table}</Fact>
-        <Fact label="Allergies">{brief.allergies}</Fact>
-        <Fact label="Rules">{brief.rules}</Fact>
+        <Fact label={tr('Who')}>{brief.party}</Fact>
+        <Fact label={tr('Name')}>{brief.name}</Fact>
+        <Fact label={tr('The dog question')}>{brief.dog}</Fact>
+        <Fact label={tr('Table')}>{brief.table}</Fact>
+        <Fact label={tr('Allergies')}>{brief.allergies}</Fact>
+        <Fact label={tr('Rules')}>{brief.rules}</Fact>
       </div>
       {isAdmin(me) && <FriendLink />}
-      <h2 className="font-bold text-[1.2rem] mt-6 mb-2">Tables <span className="num text-ink2 font-semibold">{tasks.length}</span></h2>
+      <h2 className="font-bold text-[1.2rem] mt-6 mb-2">{tr('Tables')} <span className="num text-ink2 font-semibold">{tasks.length}</span></h2>
       <ul className="space-y-2.5">
         {tasks.map((t) => (
           <li key={t.id}>
             <button type="button" className="press card w-full text-left p-3.5 flex items-center gap-3" onClick={() => setOpen(t.id)}>
-              <span className="flex-1 min-w-0"><span className="block font-semibold">{t.book.title}</span><span className="block text-ink2 text-[0.94rem] num">{t.book.date ? shortDate(t.book.date) : ''}{t.book.time ? `, ${t.book.time}` : ''}{t.book.party ? `, for ${t.book.party}` : ''}</span></span>
+              <span className="flex-1 min-w-0"><span className="block font-semibold">{t.book.title}</span><span className="block text-ink2 text-[0.94rem] num">{t.book.date ? shortDate(t.book.date) : ''}{t.book.time ? `, ${t.book.time}` : ''}{t.book.party ? tr(', for {0}', { 0: t.book.party }) : ''}</span></span>
               <StatusTag status={t.state?.status ?? t.book.status ?? 'tobook'} />
             </button>
           </li>
         ))}
       </ul>
-      <h2 className="font-bold text-[1.2rem] mt-6 mb-2">What to say</h2>
+      <h2 className="font-bold text-[1.2rem] mt-6 mb-2">{tr('What to say')}</h2>
       <div className="space-y-2.5">
-        <CopyBlock label="Phone, French" text={brief.fr} lang="fr" />
-        <CopyBlock label="Phone, English" text={brief.en} />
-        <CopyBlock label="WhatsApp or email, French" text={brief.msgFr} lang="fr" />
-        <CopyBlock label="WhatsApp or email, English" text={brief.msgEn} />
+        <CopyBlock label={tr('Phone, French')} text={brief.fr} lang="fr" />
+        <CopyBlock label={tr('Phone, English')} text={brief.en} />
+        <CopyBlock label={tr('WhatsApp or email, French')} text={brief.msgFr} lang="fr" />
+        <CopyBlock label={tr('WhatsApp or email, English')} text={brief.msgEn} />
       </div>
       {cur && <TaskSheet id={cur.id} book={cur.book} onClose={() => setOpen(null)} brief={brief} />}
     </div>
@@ -309,19 +311,19 @@ export function FriendLink() {
     try {
       const list = await api.invites(token())
       const have = list.find((i) => i.role === 'friend' && !i.revoked && (i.max == null || i.uses < i.max))
-      const c = have?.code ?? (await api.inviteCreate(token(), 'friend', 'Booking friend', 3)).code
+      const c = have?.code ?? (await api.inviteCreate(token(), 'friend', tr('Booking friend'), 3)).code
       localStorage.setItem('bozel-friend-code', c)
       setCode(c)
-    } catch { toast('No signal. Try again when you have some.', 'warn') }
+    } catch { toast(tr('No signal. Try again when you have some.'), 'warn') }
     setBusy(false)
   }
   return (
     <div className="card p-4 mt-4" data-testid="friend-link">
-      <p className="font-bold">Friend booking page</p>
-      <p className="text-ink2 text-[0.96rem] mt-0.5">A separate link for the friend who books the tables. It shows the restaurant tasks only: no family chat, no money, no schedule.</p>
+      <p className="font-bold">{tr('Friend booking page')}</p>
+      <p className="text-ink2 text-[0.96rem] mt-0.5">{tr('A separate link for the friend who books the tables. It shows the restaurant tasks only: no family chat, no money, no schedule.')}</p>
       {url
-        ? <><p className="mt-2 select-all break-all num text-[0.96rem]" data-testid="friend-url">{url}</p><div className="flex gap-2 mt-3"><button type="button" className="btn btn-pine press flex-1" onClick={() => void copyText(url, 'Friend link copied.')}><Icon name="copy" size={18} />Copy link</button><a className="btn btn-soft press" href={`https://wa.me/?text=${encodeURIComponent(`Could you help book our tables? Everything is here: ${url}`)}`} target="_blank" rel="noreferrer noopener"><Icon name="chat" size={18} />WhatsApp</a></div></>
-        : <button type="button" className="btn btn-soft press mt-3" onClick={make} disabled={busy} data-testid="friend-make"><Icon name="link" size={18} />{busy ? 'Getting the link' : 'Show the friend link'}</button>}
+        ? <><p className="mt-2 select-all break-all num text-[0.96rem]" data-testid="friend-url">{url}</p><div className="flex gap-2 mt-3"><button type="button" className="btn btn-pine press flex-1" onClick={() => void copyText(url, tr('Friend link copied.'))}><Icon name="copy" size={18} />{tr('Copy link')}</button><a className="btn btn-soft press" href={`https://wa.me/?text=${encodeURIComponent(`Could you help book our tables? Everything is here: ${url}`)}`} target="_blank" rel="noreferrer noopener"><Icon name="chat" size={18} />{tr('WhatsApp')}</a></div></>
+        : <button type="button" className="btn btn-soft press mt-3" onClick={make} disabled={busy} data-testid="friend-make"><Icon name="link" size={18} />{busy ? tr('Getting the link') : tr('Show the friend link')}</button>}
     </div>
   )
 }

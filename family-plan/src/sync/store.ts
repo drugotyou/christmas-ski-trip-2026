@@ -3,6 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import { api, ApiError, type RealtimeHandle } from './backend'
 import type { Doc, Me, Session } from './types'
 import { toast } from '../lib/bus'
+import { tr } from '../i18n'
 
 // Local first store: every change is applied on this phone at once, queued, and sent when there is signal.
 // Other phones hear a short "changed" ping and pull what is new. With no signal the queue simply waits.
@@ -150,7 +151,7 @@ function applyRemote(list: Doc[], full: boolean) {
 
 function handleErr(e: unknown) {
   const code = e instanceof ApiError ? e.code : 'SERVER'
-  if (code === 'BOZEL_AUTH') { toast('This phone was signed out of the trip. Join again with the family link.', 'warn'); void signOut(); return }
+  if (code === 'BOZEL_AUTH') { toast(tr('This phone was signed out of the trip. Join again with the family link.'), 'warn'); void signOut(); return }
   if (code === 'NETWORK') setState({ online: false })
   backoff = Math.min(backoff ? backoff * 2 : 4000, 60000)
   flushSoon(backoff)
@@ -219,7 +220,7 @@ async function doFlush(): Promise<void> {
       for (const o of res.ok) { const cur = docs.get(o.id); if (cur && !outbox.has(o.id)) cur.rev = o.rev }
       if (res.rejected.length) {
         refetch = true
-        toast(res.rejected.some((r) => r.why === 'admin_only') ? 'Only Dru can change that. Your edit was not saved.' : 'One change was not allowed and was undone.', 'warn')
+        toast(res.rejected.some((r) => r.why === 'admin_only') ? tr('Only Dru can change that. Your edit was not saved.') : tr('One change was not allowed and was undone.'), 'warn')
       }
       rt?.send(res.rev)
     }

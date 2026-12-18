@@ -11,6 +11,7 @@ import { DayChips, LiveLinks } from '../ui/bits'
 import { Icon, Sheet } from '../ui/kit'
 import { ApproveRow, ConflictsCard, DayHeader, DayNotes, IdeasCard, LastLiftRow, MoveCard, ShareSheet, SkiPlanCard, SuggestionsCard } from './DayParts'
 import { AddBlockSheet, Timeline } from './Timeline'
+import { tr } from '../i18n'
 
 export function Days({ date }: { date?: string }) {
   const days = useDays()
@@ -82,22 +83,22 @@ function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
       <DayHeader day={day} />
       <div className="hscroll noscroll mt-3">
         {admin
-          ? <button type="button" className="chip press shrink-0" onClick={() => setAdd(true)} disabled={day.locked} data-testid="day-add"><Icon name="plus" size={18} />Add</button>
-          : <button type="button" className="chip press shrink-0" onClick={() => setIdea(true)} data-testid="day-suggest"><Icon name="plus" size={18} />Suggest</button>}
-        <button type="button" className="chip press shrink-0" onClick={() => setShare(true)} data-testid="day-share"><Icon name="share" size={18} />Share</button>
+          ? <button type="button" className="chip press shrink-0" onClick={() => setAdd(true)} disabled={day.locked} data-testid="day-add"><Icon name="plus" size={18} />{tr('Add')}</button>
+          : <button type="button" className="chip press shrink-0" onClick={() => setIdea(true)} data-testid="day-suggest"><Icon name="plus" size={18} />{tr('Suggest')}</button>}
+        <button type="button" className="chip press shrink-0" onClick={() => setShare(true)} data-testid="day-share"><Icon name="share" size={18} />{tr('Share')}</button>
         {admin && (
           <button type="button" className="chip press shrink-0" aria-pressed={!!day.locked} data-testid="day-lock"
-            onClick={() => { saveDay({ ...day, locked: !day.locked }); toast(day.locked ? 'Day unlocked.' : 'Day locked. Nobody can move it by accident.', 'ok') }}>
-            <Icon name="lock" size={18} />{day.locked ? 'Locked' : 'Lock day'}
+            onClick={() => { saveDay({ ...day, locked: !day.locked }); toast(day.locked ? tr('Day unlocked.') : tr('Day locked. Nobody can move it by accident.'), 'ok') }}>
+            <Icon name="lock" size={18} />{day.locked ? tr('Locked') : tr('Lock day')}
           </button>
         )}
-        <button type="button" className="chip press shrink-0" onClick={() => go(`/advisor?day=${day.date}`)}><Icon name="spark" size={18} />Advisor</button>
-        <button type="button" className="chip press shrink-0" onClick={() => go(`/family?seg=chat&ch=${day.date}`)} data-testid="day-chat"><Icon name="chat" size={18} />Day chat{chat ? ` ${chat}` : ''}</button>
-        <button type="button" className="chip press shrink-0" onClick={() => go(`/dress?day=${day.date}`)}><Icon name="shirt" size={18} />Wear</button>
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/advisor?day=${day.date}`)}><Icon name="spark" size={18} />{tr('Advisor')}</button>
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/family?seg=chat&ch=${day.date}`)} data-testid="day-chat"><Icon name="chat" size={18} />{tr('Day chat')}{chat ? ` ${chat}` : ''}</button>
+        <button type="button" className="chip press shrink-0" onClick={() => go(`/dress?day=${day.date}`)}><Icon name="shirt" size={18} />{tr('Wear')}</button>
       </div>
       <div className="space-y-3.5 mt-3.5">
         <ConflictsCard day={day} editable={admin} />
-        <SuggestionsCard date={day.date} title="Ideas for this day" />
+        <SuggestionsCard date={day.date} title={tr('Ideas for this day')} />
         <LastLiftRow day={day} />
         <Timeline day={day} editable={admin} nowMin={nowMin} />
         <ApproveRow day={day} />
@@ -109,10 +110,10 @@ function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
       </div>
       <ShareSheet day={day} open={share} onClose={() => setShare(false)} />
       <AddBlockSheet day={day} open={add} onClose={() => setAdd(false)} />
-      <Sheet open={idea} onClose={() => setIdea(false)} title={`Suggest for ${shortDate(day.date)}`}>
-        <p className="text-ink2">Dru changes the plan. Your idea goes to him and the family can vote on it.</p>
-        <textarea className="field mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: sledging after lunch" maxLength={300} />
-        <button type="button" className="btn btn-pine press w-full mt-3" disabled={!note.trim()} onClick={() => { suggest({ type: 'note', date: day.date, title: note.trim() }); setNote(''); setIdea(false) }}>Send to Dru</button>
+      <Sheet open={idea} onClose={() => setIdea(false)} title={tr('Suggest for {0}', { 0: shortDate(day.date) })}>
+        <p className="text-ink2">{tr('Dru changes the plan. Your idea goes to him and the family can vote on it.')}</p>
+        <textarea className="field mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('For example: sledging after lunch')} maxLength={300} />
+        <button type="button" className="btn btn-pine press w-full mt-3" disabled={!note.trim()} onClick={() => { suggest({ type: 'note', date: day.date, title: note.trim() }); setNote(''); setIdea(false) }}>{tr('Send to Dru')}</button>
       </Sheet>
     </div>
   )

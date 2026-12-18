@@ -15,29 +15,30 @@ import { Join, Setup } from './screens/Join'
 import { Friend } from './screens/Friend'
 import { Today } from './screens/Today'
 import { Days } from './screens/Days'
+import { Admin } from './screens/Admin'
 import { Eat } from './screens/Eat'
+import { EatDo } from './screens/EatDo'
 import { Do } from './screens/Do'
 import { Family } from './screens/Family'
 import { Money, BookPage } from './screens/Money'
 import { Advisor } from './screens/Advisor'
 import { Dress, Move, Packing } from './screens/Guides'
 import { Settings } from './screens/Settings'
+import { tr } from './i18n'
 
 const TABS = [
-  { to: '/', label: 'Today', icon: 'sun' },
-  { to: '/days', label: 'Days', icon: 'days' },
-  { to: '/eat', label: 'Eat', icon: 'eat' },
-  { to: '/do', label: 'Do', icon: 'peak' },
-  { to: '/family', label: 'Family', icon: 'family' },
-  { to: '/money', label: 'Money', icon: 'wallet' },
+  { to: '/', id: 'today', label: tr('Today'), icon: 'sun' },
+  { to: '/days', id: 'days', label: tr('Days'), icon: 'days' },
+  { to: '/eat', id: 'eat', label: tr('Eat and Do'), icon: 'eat' },
+  { to: '/family', id: 'family', label: tr('Family'), icon: 'family' },
 ]
 const MORE = [
-  { to: '/advisor', label: 'Advisor', icon: 'spark' },
-  { to: '/move', label: 'Move', icon: 'route' },
-  { to: '/book', label: 'Book', icon: 'calcheck' },
-  { to: '/dress', label: 'Dress', icon: 'shirt' },
-  { to: '/packing', label: 'Packing', icon: 'bag' },
-  { to: '/settings', label: 'Settings', icon: 'sliders' },
+  { to: '/advisor', label: tr('Advisor'), icon: 'spark' },
+  { to: '/move', label: tr('Move'), icon: 'route' },
+  { to: '/book', label: tr('Book'), icon: 'calcheck' },
+  { to: '/dress', label: tr('Dress'), icon: 'shirt' },
+  { to: '/packing', label: tr('Packing'), icon: 'bag' },
+  { to: '/settings', label: tr('Settings'), icon: 'sliders' },
 ]
 export const MORE_LINKS = MORE
 
@@ -46,7 +47,7 @@ function Splash() {
     <div className="min-h-dvh grid place-items-center">
       <div className="text-center">
         <Icon name="peak" size={46} className="mx-auto text-pine" />
-        <p className="serif text-[1.6rem] mt-3">Family Plan</p>
+        <p className="serif text-[1.6rem] mt-3">{tr('Family Plan')}</p>
       </div>
     </div>
   )
@@ -87,9 +88,9 @@ function Shell() {
   if (!trip) {
     return (
       <div className="min-h-dvh grid place-items-center px-6 safe-t">
-        <Empty icon="snow" title={app.lastSync ? 'The plan has not been loaded yet' : 'Getting the plan'}>
-          <p>{app.lastSync ? (isAdmin(me) ? 'Open your private setup link once to load the trip into the database.' : 'Dru still has to load the trip. Try again in a minute.') : app.online ? 'One moment.' : 'No signal. The plan downloads the first time you are online.'}</p>
-          <button type="button" className="btn btn-pine press mt-5" onClick={() => void pull(true)}><Icon name="refresh" size={19} />Try again</button>
+        <Empty icon="snow" title={app.lastSync ? tr('The plan has not been loaded yet') : tr('Getting the plan')}>
+          <p>{app.lastSync ? (isAdmin(me) ? tr('Open your private setup link once to load the trip into the database.') : tr('Dru still has to load the trip. Try again in a minute.')) : app.online ? tr('One moment.') : tr('No signal. The plan downloads the first time you are online.')}</p>
+          <button type="button" className="btn btn-pine press mt-5" onClick={() => void pull(true)}><Icon name="refresh" size={19} />{tr('Try again')}</button>
         </Empty>
       </div>
     )
@@ -102,8 +103,10 @@ function Shell() {
         <Switch>
           <Route path="/" component={Today} />
           <Route path="/days/:date?">{(p) => <Days date={p.date} />}</Route>
-          <Route path="/eat" component={Eat} />
-          <Route path="/do" component={Do} />
+          <Route path="/eat" component={EatDo} />
+          <Route path="/do">{() => <Do />}</Route>
+          <Route path="/eat-all">{() => <Eat />}</Route>
+          <Route path="/admin" component={Admin} />
           <Route path="/family" component={Family} />
           <Route path="/money" component={Money} />
           <Route path="/book" component={BookPage} />
@@ -115,29 +118,21 @@ function Shell() {
           <Route component={Today} />
         </Switch>
       </main>
-      <nav className="tabbar fixed bottom-0 inset-x-0 z-40 safe-b noprint" aria-label="Main">
-        <div className="mx-auto max-w-[34rem] grid grid-cols-[1fr_1fr_1fr_4.4rem_1fr_1fr_1fr] items-end px-1">
-          {TABS.slice(0, 3).map((t) => <Tab key={t.to} {...t} on={active(t.to)} />)}
-          <div className="grid place-items-center">
-            <button type="button" aria-label="Tick or add" data-testid="fab" onClick={() => { buzz(8); setSheet(true) }}
-              className="press -mt-5 mb-1.5 w-[3.7rem] h-[3.7rem] rounded-full bg-pine text-onpine grid place-items-center" style={{ boxShadow: 'var(--shadow-lift)' }}>
-              <Icon name="plus" size={30} stroke={2.6} />
-            </button>
-          </div>
-          {TABS.slice(3).map((t) => <Tab key={t.to} {...t} on={active(t.to)} badge={t.to === '/family' ? <ChatBadge /> : undefined} />)}
+      <nav className="tabbar fixed bottom-0 inset-x-0 z-40 safe-b noprint" aria-label={tr('Main')}>
+        <div className="mx-auto max-w-[34rem] grid grid-cols-4 items-end px-1">
+          {TABS.map((t) => <Tab key={t.to} {...t} on={active(t.to)} badge={t.to === '/family' ? <ChatBadge /> : undefined} />)}
         </div>
       </nav>
-      <ActionSheet open={sheet} onClose={() => setSheet(false)} />
     </>
   )
 }
 
-function Tab({ to, label, icon, on, badge }: { to: string; label: string; icon: string; on: boolean; badge?: React.ReactNode }) {
+function Tab({ to, id, label, icon, on, badge }: { to: string; id: string; label: string; icon: string; on: boolean; badge?: React.ReactNode }) {
   return (
-    <Link href={to} aria-current={on ? 'page' : undefined} data-testid={`tab-${label.toLowerCase()}`}
+    <Link href={to} aria-current={on ? 'page' : undefined} data-testid={`tab-${id}`}
       className={`press relative flex flex-col items-center justify-center gap-0.5 min-h-[3.7rem] pt-1.5 pb-1 ${on ? 'text-pine' : 'text-ink'}`}>
       <span className="tabicon" data-on={on || undefined}><Icon name={icon} size={25} stroke={on ? 2.5 : 1.9} /></span>
-      <span className={`text-[12.5px] leading-none ${on ? 'font-extrabold' : 'font-semibold'}`}>{label}</span>
+      <span className={`text-[14px] leading-none ${on ? 'font-extrabold' : 'font-semibold'}`}>{label}</span>
       {badge}
     </Link>
   )
@@ -153,7 +148,7 @@ function ChatBadge() {
   }, [loc, msgs.length])
   const n = useMemo(() => msgs.filter((m) => m.data.by !== me?.id && m.data.at > seen).length, [msgs, seen, me?.id])
   if (!n || loc.startsWith('/family')) return null
-  return <span className="absolute top-1 right-[18%] min-w-[1.3rem] h-[1.3rem] px-1 rounded-full bg-wood text-white text-[0.76rem] font-bold grid place-items-center num" aria-label={`${n} new messages`}>{n > 9 ? '9+' : n}</span>
+  return <span className="absolute top-1 right-[18%] min-w-[1.3rem] h-[1.3rem] px-1 rounded-full bg-wood text-white text-[0.76rem] font-bold grid place-items-center num" aria-label={tr('{0} new messages', { 0: n })}>{n > 9 ? '9+' : n}</span>
 }
 
 function ActionSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -178,26 +173,26 @@ function ActionSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
 
   return (
     <>
-      <Sheet open={open && !adding} onClose={onClose} title="Quick actions">
+      <Sheet open={open && !adding} onClose={onClose} title={tr('Quick actions')}>
         {next && day && (
           <button type="button" data-testid="tick-next" className="press w-full card p-4 flex items-center gap-3.5 text-left"
-            onClick={() => { setTick(next.id, true); buzz([10, 30, 14]); toast(`Done: ${next.title.slice(0, 40)}`, 'ok', { label: 'Undo', run: () => setTick(next.id, false) }); onClose() }}>
+            onClick={() => { setTick(next.id, true); buzz([10, 30, 14]); toast(tr('Done: {0}', { 0: next.title.slice(0, 40) }), 'ok', { label: tr('Undo'), run: () => setTick(next.id, false) }); onClose() }}>
             <span className="grid place-items-center w-14 h-14 rounded-full bg-pine text-onpine shrink-0"><Icon name="check" size={30} stroke={3} /></span>
             <span className="min-w-0">
-              <span className="block text-ink2 font-semibold text-[0.94rem]">Tick the next thing, {shortDate(day.date)}</span>
+              <span className="block text-ink2 font-semibold text-[0.94rem]">{tr('Tick the next thing,')} {shortDate(day.date)}</span>
               <span className="block font-bold text-[1.1rem] leading-snug"><span className="num">{next.label ?? hm(next.start)}</span> {next.title}</span>
             </span>
           </button>
         )}
         <div className="grid grid-cols-2 gap-2.5 mt-3">
           <button type="button" className="btn btn-soft press !justify-start !rounded-2xl !min-h-[3.6rem]" data-testid="add-to-day" onClick={() => setAdding(true)}>
-            <Icon name="plus" />{admin ? 'Add a step' : 'Suggest'}
+            <Icon name="plus" />{admin ? tr('Add a step') : tr('Suggest')}
           </button>
           <button type="button" className="btn btn-soft press !justify-start !rounded-2xl !min-h-[3.6rem]" onClick={() => { onClose(); go('/family?seg=chat') }}>
-            <Icon name="chat" />Family chat
+            <Icon name="chat" />{tr('Family chat')}
           </button>
         </div>
-        <p className="font-bold mt-5 mb-2">More</p>
+        <p className="font-bold mt-5 mb-2">{tr('More')}</p>
         <div className="grid grid-cols-3 gap-2.5">
           {MORE.map((m) => (
             <button key={m.to} type="button" data-testid={`more-${m.label.toLowerCase()}`} className="press card flex flex-col items-center justify-center gap-1.5 min-h-[5.2rem] font-semibold" onClick={() => { onClose(); go(m.to) }}>
@@ -205,17 +200,17 @@ function ActionSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
             </button>
           ))}
         </div>
-        <p className="font-bold mt-5 mb-2">Screen</p>
-        <Seg<ThemeMode> label="Screen look" value={mode} onChange={setMode} options={(['auto', 'light', 'dark', 'sun'] as ThemeMode[]).map((v) => ({ v, t: THEME_LABEL[v] }))} />
-        <p className="text-ink2 text-[0.94rem] mt-2">Sun is the high contrast look for bright light on the slopes.</p>
+        <p className="font-bold mt-5 mb-2">{tr('Screen')}</p>
+        <Seg<ThemeMode> label={tr('Screen look')} value={mode} onChange={setMode} options={(['auto', 'light', 'dark', 'sun'] as ThemeMode[]).map((v) => ({ v, t: THEME_LABEL[v] }))} />
+        <p className="text-ink2 text-[0.94rem] mt-2">{tr('Sun is the high contrast look for bright light on the slopes.')}</p>
       </Sheet>
       {day && admin && <AddBlockSheet day={getData(`day:${day.date}`) ?? day} open={open && adding} onClose={() => { setAdding(false); onClose() }} />}
       {day && !admin && (
-        <Sheet open={open && adding} onClose={() => { setAdding(false); onClose() }} title={`Suggest for ${shortDate(day.date)}`}>
-          <p className="text-ink2">Dru changes the plan. Your idea goes to him and the family can vote on it.</p>
-          <textarea className="field mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example: hot chocolate in the village at 16:00" maxLength={300} data-testid="suggest-text" />
+        <Sheet open={open && adding} onClose={() => { setAdding(false); onClose() }} title={tr('Suggest for {0}', { 0: shortDate(day.date) })}>
+          <p className="text-ink2">{tr('Dru changes the plan. Your idea goes to him and the family can vote on it.')}</p>
+          <textarea className="field mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('For example: hot chocolate in the village at 16:00')} maxLength={300} data-testid="suggest-text" />
           <button type="button" className="btn btn-pine press w-full mt-3" disabled={!note.trim()} data-testid="suggest-send"
-            onClick={() => { suggest({ type: 'note', date: day.date, title: note.trim() }); setNote(''); setAdding(false); onClose() }}>Send to Dru</button>
+            onClick={() => { suggest({ type: 'note', date: day.date, title: note.trim() }); setNote(''); setAdding(false); onClose() }}>{tr('Send to Dru')}</button>
         </Sheet>
       )}
     </>

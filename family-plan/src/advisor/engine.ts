@@ -1,6 +1,7 @@
 import { applyRestaurant, endOf, findConflicts, leaveAt, movement, sortBlocks } from '../lib/timeline'
 import { dur, hm, shortDate } from '../lib/time'
 import type { Act, Block, Book, BookStatus, Cost, Day, Guide, Rest, Src, Trip } from '../sync/types'
+import { tr } from '../i18n'
 
 // The advisor is a set of plain rules over the researched notes saved in the app.
 // It is not a live AI and it never looks anything up. Every answer carries the sources it came from.
@@ -18,12 +19,12 @@ export interface Ctx {
 }
 
 export const priceText = (r: Pick<Rest, 'priceMin' | 'priceMax' | 'priceNote'>): string => {
-  if (r.priceMin != null && r.priceMax != null) return `EUR ${r.priceMin} to ${r.priceMax} per person`
-  if (r.priceMin != null) return `From EUR ${r.priceMin} per person`
-  if (r.priceMax != null) return `Up to EUR ${r.priceMax} per person`
-  return r.priceNote ?? 'Price: to confirm'
+  if (r.priceMin != null && r.priceMax != null) return tr('EUR {0} to {1} per person', { 0: r.priceMin, 1: r.priceMax })
+  if (r.priceMin != null) return tr('From EUR {0} per person', { 0: r.priceMin })
+  if (r.priceMax != null) return tr('Up to EUR {0} per person', { 0: r.priceMax })
+  return r.priceNote ?? tr('Price: to confirm')
 }
-export const dogText = (d?: string) => (d === 'yes' ? 'Dogs welcome per the listing' : d === 'no' ? 'No dogs' : 'Dog at the table: to confirm')
+export const dogText = (d?: string) => (d === 'yes' ? tr('Dogs welcome per the listing') : d === 'no' ? tr('No dogs') : tr('Dog at the table: to confirm'))
 
 const open = (s: BookStatus) => s === 'tobook' || s === 'requested'
 
@@ -84,67 +85,67 @@ export function dayAdvice(day: Day, ctx: Ctx): Advice {
   const money = ctx.trip?.moneyLanded ?? false
 
   const plan: string[] = []
-  if (leave) plan.push(`Leave the chalet at ${hm(leave.start)}`)
-  if (lesson) plan.push(`Mum's lesson at ${hm(lesson.start)}`)
-  if (lunch) plan.push(`lunch at ${hm(lunch.start)}`)
-  if (dinner) plan.push(`dinner at ${hm(dinner.start)}`)
+  if (leave) plan.push(tr('Leave the chalet at {0}', { 0: hm(leave.start) }))
+  if (lesson) plan.push(tr('Mum\'s lesson at {0}', { 0: hm(lesson.start) }))
+  if (lunch) plan.push(tr('lunch at {0}', { 0: hm(lunch.start) }))
+  if (dinner) plan.push(tr('dinner at {0}', { 0: hm(dinner.start) }))
   const steps = plan.join(', ')
-  lines.push({ icon: 'route', title: 'Best plan', text: `${day.title} ${steps ? steps[0].toUpperCase() + steps.slice(1) + '.' : ''}`.trim(), go: `/days/${day.date}` })
+  lines.push({ icon: 'route', title: tr('Best plan'), text: `${day.title} ${steps ? steps[0].toUpperCase() + steps.slice(1) + '.' : ''}`.trim(), go: `/days/${day.date}` })
 
   if (lunch) {
     const r = lunch.restId ? ctx.rests[lunch.restId] : undefined
     const low = day.low?.lunch ? ctx.rests[day.low.lunch] : undefined
-    let text = r ? `${r.name}, ${r.village}. ${r.why ?? r.cuisine}. ${dogText(r.dog)}.` : 'No restaurant chosen yet. Pick one in Eat: somewhere Mum can reach without skis.'
-    if (low && low !== r) text += ` If the weather closes in: ${low.name}, ${low.village}.`
-    lines.push({ icon: 'eat', title: `Lunch, ${hm(lunch.start)}`, text, src: r?.src, go: lunch.restId ? `/eat?open=${lunch.restId}` : `/eat?pick=${day.date}:${lunch.id}`, tone: r ? undefined : 'warn' })
+    let text = r ? `${r.name}, ${r.village}. ${r.why ?? r.cuisine}. ${dogText(r.dog)}.` : tr('No restaurant chosen yet. Pick one in Eat: somewhere Mum can reach without skis.')
+    if (low && low !== r) text += tr(' If the weather closes in: {0}, {1}.', { 0: low.name, 1: low.village })
+    lines.push({ icon: 'eat', title: tr('Lunch, {0}', { 0: hm(lunch.start) }), text, src: r?.src, go: lunch.restId ? `/eat?open=${lunch.restId}` : `/eat?pick=${day.date}:${lunch.id}`, tone: r ? undefined : 'warn' })
   }
   if (apres) {
     const a = apres.actId ? ctx.acts[apres.actId] : undefined
     const low = day.low?.apres ? ctx.acts[day.low.apres] : undefined
     let text = a ? `${a.name}, ${a.village}. ${a.what}` : apres.title
     if (a?.lastLift) text += ` ${a.lastLift}`
-    if (low && low !== a) text += ` Sheltered swap: ${low.name}, ${low.village}.`
-    lines.push({ icon: 'glass', title: `Après, ${hm(apres.start)}`, text, src: a?.src, go: apres.actId ? `/do?open=${apres.actId}` : undefined })
+    if (low && low !== a) text += tr(' Sheltered swap: {0}, {1}.', { 0: low.name, 1: low.village })
+    lines.push({ icon: 'glass', title: tr('Après, {0}', { 0: hm(apres.start) }), text, src: a?.src, go: apres.actId ? `/do?open=${apres.actId}` : undefined })
   }
   if (dinner) {
     const r = dinner.restId ? ctx.rests[dinner.restId] : undefined
     const cheap = day.cheap?.dinner
     let text = r ? `${r.name}, ${r.village}. ${priceText(r)}. ${dogText(r.dog)}.` : dinner.title
-    if (r && dinner.travel?.min) text += ` Leave by ${hm(leaveAt(dinner))}.`
-    if (r && !money && cheap) text += cheap === 'home' ? ' Money not landed: cancel free and cook at the chalet.' : ` Money not landed: swap to ${ctx.rests[cheap]?.name ?? 'a cheaper table'}.`
-    lines.push({ icon: 'dinner', title: `Dinner, ${hm(dinner.start)}`, text, src: r?.src, go: dinner.restId ? `/eat?open=${dinner.restId}` : undefined, tone: r && !money && dinner.tags?.includes('money') ? 'warn' : undefined })
+    if (r && dinner.travel?.min) text += tr(' Leave by {0}.', { 0: hm(leaveAt(dinner)) })
+    if (r && !money && cheap) text += cheap === 'home' ? tr(' Money not landed: cancel free and cook at the chalet.') : tr(' Money not landed: swap to {0}.', { 0: ctx.rests[cheap]?.name ?? tr('a cheaper table') })
+    lines.push({ icon: 'dinner', title: tr('Dinner, {0}', { 0: hm(dinner.start) }), text, src: r?.src, go: dinner.restId ? `/eat?open=${dinner.restId}` : undefined, tone: r && !money && dinner.tags?.includes('money') ? 'warn' : undefined })
   }
 
   const mv = movement(blocks)
   if (day.move || mv.legs) {
-    const cost = mv.cost > 0 ? ` Known road cost: EUR ${mv.cost.toFixed(2)}.` : ''
-    lines.push({ icon: 'car', title: `Getting around: ${day.move?.mode ?? 'Drive'}`, text: `${day.move?.text ?? ''} About ${dur(mv.min)} on the move in ${mv.legs} ${mv.legs === 1 ? 'leg' : 'legs'}.${cost}`.trim(), go: '/move' })
+    const cost = mv.cost > 0 ? tr(' Known road cost: EUR {0}.', { 0: mv.cost.toFixed(2) }) : ''
+    lines.push({ icon: 'car', title: tr('Getting around: {0}', { 0: day.move?.mode ?? tr('Drive') }), text: tr('{0} About {1} on the move in {2} {3}.{4}', { 0: day.move?.text ?? '', 1: dur(mv.min), 2: mv.legs, 3: mv.legs === 1 ? tr('leg') : tr('legs'), 4: cost }).trim(), go: '/move' })
   }
 
   const dress = dressFor(day, ctx)
   const dressTitles = dress.map((id) => ctx.guides.find((g) => g.id === id)?.title).filter(Boolean)
-  if (dressTitles.length) lines.push({ icon: 'shirt', title: 'What to wear', text: dressTitles.join(', ') + '.', go: `/dress?day=${day.date}` })
+  if (dressTitles.length) lines.push({ icon: 'shirt', title: tr('What to wear'), text: dressTitles.join(', ') + '.', go: `/dress?day=${day.date}` })
 
   const todo = ctx.books.filter((x) => x.book.date === day.date && open(x.status)).map((x) => ({ id: x.id, title: x.book.title, deadline: x.book.deadline, status: x.status }))
-  if (todo.length) lines.push({ icon: 'calcheck', title: `${todo.length} to book for this day`, text: todo.map((t) => t.title).join('. ') + '.', tone: 'warn', go: '/book' })
+  if (todo.length) lines.push({ icon: 'calcheck', title: tr('{0} to book for this day', { 0: todo.length }), text: todo.map((t) => t.title).join('. ') + '.', tone: 'warn', go: '/book' })
 
   if (blocks.some((b) => b.tags?.includes('alcohol'))) {
-    lines.push({ icon: 'shield', title: 'Sober driver', text: 'Name the driver at breakfast: zero alcohol for them. Brother: terrace, music and hot chocolate, no alcohol. Never ski or drive after drinking.' })
+    lines.push({ icon: 'shield', title: tr('Sober driver'), text: tr('Name the driver at breakfast: zero alcohol for them. Brother: terrace, music and hot chocolate, no alcohol. Never ski or drive after drinking.') })
   }
-  if (late) lines.push({ icon: 'moon', title: 'Late option, adults only', text: `${late.title}. Dru and sister only. Brother and Mum go home first. Book the taxi before you go out.`, tone: 'warn' })
+  if (late) lines.push({ icon: 'moon', title: tr('Late option, adults only'), text: tr('{0}. Dru and sister only. Brother and Mum go home first. Book the taxi before you go out.', { 0: late.title }), tone: 'warn' })
 
   const alone = astonAlone(day)
   if (alone && alone.min >= 8 * 60) {
-    lines.push({ icon: 'paw', title: 'Aston', text: `As planned, Aston would be alone from about ${hm(alone.from)} to ${hm(alone.to)}: ${dur(alone.min)}. The house rule says never all day and all night without a break. Plan a midday visit, or bring him for the village parts.`, tone: 'warn' })
+    lines.push({ icon: 'paw', title: tr('Aston'), text: tr('As planned, Aston would be alone from about {0} to {1}: {2}. The house rule says never all day and all night without a break. Plan a midday visit, or bring him for the village parts.', { 0: hm(alone.from), 1: hm(alone.to), 2: dur(alone.min) }), tone: 'warn' })
   }
 
   const conflicts = findConflicts(day).filter((c) => c.kind !== 'nolift')
-  if (conflicts.length) lines.push({ icon: 'warn', title: `${conflicts.length} timing ${conflicts.length === 1 ? 'problem' : 'problems'}`, text: conflicts[0].text, tone: 'warn', go: `/days/${day.date}` })
+  if (conflicts.length) lines.push({ icon: 'warn', title: tr('{0} timing {1}', { 0: conflicts.length, 1: conflicts.length === 1 ? tr('problem') : tr('problems') }), text: conflicts[0].text, tone: 'warn', go: `/days/${day.date}` })
   if (blocks.some((b) => b.tags?.includes('lift')) && day.lastLift == null) {
-    lines.push({ icon: 'gondola', title: 'Last lift', text: 'Not entered for this day. Check the live lift page in the morning and type the time in, so the app can warn you.', go: `/days/${day.date}` })
+    lines.push({ icon: 'gondola', title: tr('Last lift'), text: tr('Not entered for this day. Check the live lift page in the morning and type the time in, so the app can warn you.'), go: `/days/${day.date}` })
   }
-  for (const f of day.flags ?? []) lines.push({ icon: 'warn', title: 'Found in research', text: f, tone: 'warn' })
-  if (day.watch) lines.push({ icon: 'info', title: 'Watch out', text: day.watch })
+  for (const f of day.flags ?? []) lines.push({ icon: 'warn', title: tr('Found in research'), text: f, tone: 'warn' })
+  if (day.watch) lines.push({ icon: 'info', title: tr('Watch out'), text: day.watch })
 
   return { date: day.date, headline: day.kicker, lines, dress, todo }
 }
@@ -160,20 +161,20 @@ export function cutList(ctx: Ctx): CutItem[] {
     if (!book.money || status === 'cancelled') continue
     const day = ctx.days.find((d) => d.date === book.date)
     const c = cost(id)
-    const est = c?.amount != null ? `EUR ${c.amount}` : c?.min != null && c?.max != null ? `EUR ${c.min} to ${c.max}` : undefined
-    let swap = 'Skip it'
+    const est = c?.amount != null ? `EUR ${c.amount}` : c?.min != null && c?.max != null ? tr('EUR {0} to {1}', { 0: c.min, 1: c.max }) : undefined
+    let swap = tr('Skip it')
     if (book.cat === 'dinner') {
       const cheap = day?.cheap?.dinner
-      swap = cheap === 'home' || !cheap ? 'Cook at the chalet' : `Swap to ${ctx.rests[cheap]?.name ?? 'a cheaper table'}`
-    } else if (book.cat === 'spa') swap = 'Keep one visit at most, or walk the village'
-    else if (book.cat === 'activity') swap = 'Village sledging or a snow walk instead'
-    else if (book.cat === 'taxi') swap = 'No late night out: everyone drives home together'
+      swap = cheap === 'home' || !cheap ? tr('Cook at the chalet') : tr('Swap to {0}', { 0: ctx.rests[cheap]?.name ?? tr('a cheaper table') })
+    } else if (book.cat === 'spa') swap = tr('Keep one visit at most, or walk the village')
+    else if (book.cat === 'activity') swap = tr('Village sledging or a snow walk instead')
+    else if (book.cat === 'taxi') swap = tr('No late night out: everyone drives home together')
     out.push({ key: id, date: book.date, title: book.title, est, swap, bookId: id, status })
   }
   for (const c of ctx.costs) {
     const slug = c.id.slice(5)
     if (!(c.money && c.optional) || out.some((o) => o.key === slug) || ['spa', 'dogs', 'taxis'].includes(slug)) continue
-    out.push({ key: slug, title: c.label, est: c.amount != null ? `EUR ${c.amount}` : undefined, swap: 'Leave it out' })
+    out.push({ key: slug, title: c.label, est: c.amount != null ? `EUR ${c.amount}` : undefined, swap: tr('Leave it out') })
   }
   return out.sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
 }
@@ -181,7 +182,7 @@ export function cutList(ctx: Ctx): CutItem[] {
 // ---------- one tap replans ----------
 
 export type ReplanKind = 'mum-tired' | 'brother-tired' | 'storm' | 'lift-closed'
-export const REPLAN_LABEL: Record<ReplanKind, string> = { 'mum-tired': 'Mum is tired', 'brother-tired': 'Brother is tired', storm: 'Snow storm', 'lift-closed': 'Link lift closed' }
+export const REPLAN_LABEL: Record<ReplanKind, string> = { 'mum-tired': tr('Mum is tired'), 'brother-tired': tr('Brother is tired'), storm: tr('Snow storm'), 'lift-closed': tr('Link lift closed') }
 export const REPLAN_ICON: Record<ReplanKind, string> = { 'mum-tired': 'lesson', 'brother-tired': 'moon', storm: 'snow', 'lift-closed': 'gondola' }
 
 export interface Proposal { kind: ReplanKind; date: string; title: string; lines: string[]; blocks: Block[]; changed: boolean; cancel: { bookId: string; title: string }[]; src?: Src[] }
@@ -201,20 +202,20 @@ export function replan(day: Day, kind: ReplanKind, ctx: Ctx): Proposal {
     const lessons = blocks.filter((b) => b.type === 'lesson')
     if (lessons.length) {
       for (const l of lessons) {
-        blocks = blocks.map((b) => (b.id === l.id ? { ...b, type: 'home' as const, title: 'Mum: slow morning, chalet or village with Aston', detail: `Was: ${l.title}. Nobody has to ski every day.`, pin: undefined, src: 'advisor' as const } : b))
-        lines.push(`The ${hm(l.start)} lesson comes off today's plan.`)
+        blocks = blocks.map((b) => (b.id === l.id ? { ...b, type: 'home' as const, title: tr('Mum: slow morning, chalet or village with Aston'), detail: tr('Was: {0}. Nobody has to ski every day.', { 0: l.title }), pin: undefined, src: 'advisor' as const } : b))
+        lines.push(tr('The {0} lesson comes off today\'s plan.', { 0: hm(l.start) }))
       }
       for (const x of bookFor('lesson')) cancel.push({ bookId: x.id, title: x.book.title })
-      lines.push('Call ESF to cancel or move it. Cancellation terms: to confirm on the call.')
-      lines.push('Aston gets company for the middle of the day.')
+      lines.push(tr('Call ESF to cancel or move it. Cancellation terms: to confirm on the call.'))
+      lines.push(tr('Aston gets company for the middle of the day.'))
     } else {
       const soft = blocks.filter((b) => (b.type === 'apres' || b.type === 'activity') && b.ppl?.includes(MUM) && b.start >= 14 * 60)
-      for (const s of soft) blocks = blocks.map((b) => (b.id === s.id ? { ...b, ppl: b.ppl?.filter((p) => p !== MUM), who: 'Without Mum', src: b.src } : b))
-      lines.push(lessons.length ? '' : 'No lesson on this day, so nothing to cancel.')
-      if (soft.length) lines.push(`Mum skips: ${soft.map((s) => s.title).join(', ')}. She chooses on the day.`)
-      else lines.push('The plan already has Mum resting. Nothing to change.')
+      for (const s of soft) blocks = blocks.map((b) => (b.id === s.id ? { ...b, ppl: b.ppl?.filter((p) => p !== MUM), who: tr('Without Mum'), src: b.src } : b))
+      lines.push(lessons.length ? '' : tr('No lesson on this day, so nothing to cancel.'))
+      if (soft.length) lines.push(tr('Mum skips: {0}. She chooses on the day.', { 0: soft.map((s) => s.title).join(', ') }))
+      else lines.push(tr('The plan already has Mum resting. Nothing to change.'))
     }
-    lines.push('Dinner stays as planned unless she says otherwise.')
+    lines.push(tr('Dinner stays as planned unless she says otherwise.'))
   }
 
   if (kind === 'brother-tired') {
@@ -226,19 +227,19 @@ export function replan(day: Day, kind: ReplanKind, ctx: Ctx): Proposal {
       const stop = after.findIndex((b) => b.pin != null || b.type === 'dinner' || b.type === 'sleep')
       const slide = new Set((stop < 0 ? after : after.slice(0, stop)).map((b) => b.id))
       blocks = sortBlocks(blocks.map((b) => (slide.has(b.id) ? { ...b, start: b.start - a.dur } : b)))
-      lines.push(`Après comes off: ${a.title}.`)
+      lines.push(tr('Après comes off: {0}.', { 0: a.title }))
       const home = blocks.find((b) => b.start >= a.start && b.type === 'home')
-      if (slide.size) lines.push(`Everything up to dinner moves ${dur(a.dur)} earlier${home ? `: home by about ${hm(home.start)}` : ''}.`)
-      lines.push('Dinner time does not change.')
+      if (slide.size) lines.push(tr('Everything up to dinner moves {0} earlier{1}.', { 0: dur(a.dur), 1: home ? tr(': home by about {0}', { 0: hm(home.start) }) : '' }))
+      lines.push(tr('Dinner time does not change.'))
     } else {
       const ski = [...blocks].reverse().find((b) => b.type === 'ski' && b.ppl?.includes(KID) && b.dur >= 60)
       if (ski) {
         blocks = blocks.map((b) => (b.id === ski.id ? { ...b, dur: b.dur - 45 } : b))
-        blocks = sortBlocks([...blocks, { id: `adv-break-${day.date.slice(8)}`, start: ski.start + ski.dur - 45, dur: 45, type: 'activity', title: 'Break: hot chocolate indoors', who: 'Brother, and whoever stays with him', ppl: [KID], src: 'advisor' }])
-        lines.push(`The last ski block ends 45 minutes earlier, with a warm break at ${hm(ski.start + ski.dur - 45)}.`)
-      } else lines.push('No après or long ski block for him today. Nothing to change.')
+        blocks = sortBlocks([...blocks, { id: `adv-break-${day.date.slice(8)}`, start: ski.start + ski.dur - 45, dur: 45, type: 'activity', title: tr('Break: hot chocolate indoors'), who: tr('Brother, and whoever stays with him'), ppl: [KID], src: 'advisor' }])
+        lines.push(tr('The last ski block ends 45 minutes earlier, with a warm break at {0}.', { 0: hm(ski.start + ski.dur - 45) }))
+      } else lines.push(tr('No après or long ski block for him today. Nothing to change.'))
     }
-    lines.push('An adult stays with him. Late options are adults only anyway.')
+    lines.push(tr('An adult stays with him. Late options are adults only anyway.'))
   }
 
   if (kind === 'storm') {
@@ -247,43 +248,43 @@ export function replan(day: Day, kind: ReplanKind, ctx: Ctx): Proposal {
     if (leave && (leave.travel?.min ?? 0) < 200) {
       const early = new Set(blocks.filter((b) => b.start <= leave.start).map((b) => b.id))
       blocks = blocks.map((b) => (early.has(b.id) ? { ...b, start: b.start - 20 } : b)).map((b) => (b.id === leave.id ? { ...b, dur: b.dur + 20, travel: b.travel ? { ...b.travel, min: b.travel.min + 15 } : b.travel } : b))
-      lines.push(`Up and out 20 minutes earlier: leave at ${hm(leave.start - 20)}. Drive slowly, chains where you can reach them.`)
+      lines.push(tr('Up and out 20 minutes earlier: leave at {0}. Drive slowly, chains where you can reach them.', { 0: hm(leave.start - 20) }))
     }
     const high = blocks.filter((b) => b.type === 'ski' && (b.tags?.includes('high') || b.tags?.includes('far')))
     if (high.length) {
-      blocks = blocks.map((b) => (high.some((h) => h.id === b.id) ? { ...b, title: 'Stay low: Courchevel and La Tania trees', detail: `Was: ${b.title}. In bad wind or heavy snow, ski low and sheltered.`, tags: without(b.tags, 'high', 'far'), src: 'advisor' as const } : b))
-      lines.push('Skiing stays low, in the trees on the Courchevel and La Tania side. No valley crossing today.')
+      blocks = blocks.map((b) => (high.some((h) => h.id === b.id) ? { ...b, title: tr('Stay low: Courchevel and La Tania trees'), detail: tr('Was: {0}. In bad wind or heavy snow, ski low and sheltered.', { 0: b.title }), tags: without(b.tags, 'high', 'far'), src: 'advisor' as const } : b))
+      lines.push(tr('Skiing stays low, in the trees on the Courchevel and La Tania side. No valley crossing today.'))
     }
     const lunch = blocks.find((b) => b.type === 'lunch')
     const lowLunch = day.low?.lunch
     if (lunch && lowLunch && lunch.restId !== lowLunch && ctx.rests[lowLunch]) {
       const old = lunch.restId ? ctx.rests[lunch.restId]?.name : undefined
       blocks = applyRestaurant(blocks, lunch.id, lowLunch, ctx.rests[lowLunch]).map((b) => (b.id === lunch.id ? { ...b, tags: without(b.tags, 'far', 'high') } : b))
-      lines.push(`Lunch moves to ${ctx.rests[lowLunch].name}, ${ctx.rests[lowLunch].village}.${old ? ` Cancel ${old} if it is booked.` : ''} New table: to book.`)
+      lines.push(tr('Lunch moves to {0}, {1}.{2} New table: to book.', { 0: ctx.rests[lowLunch].name, 1: ctx.rests[lowLunch].village, 2: old ? tr(' Cancel {0} if it is booked.', { 0: old }) : '' }))
       for (const x of bookFor('lunch')) cancel.push({ bookId: x.id, title: x.book.title })
     }
     const apres = blocks.find((b) => b.type === 'apres' && !b.tags?.includes('late'))
     const lowApres = day.low?.apres
     if (apres && lowApres && apres.actId !== lowApres && ctx.acts[lowApres]) {
       const a = ctx.acts[lowApres]
-      blocks = blocks.map((b) => (b.id === apres.id ? { ...b, actId: lowApres, title: `Après: ${a.name}, ${a.village}`, detail: `Sheltered swap. Was: ${apres.title}.`, tags: without(b.tags, 'far', 'high', 'lift'), src: 'advisor' as const } : b))
-      lines.push(`Après moves to ${a.name}, ${a.village}.`)
+      blocks = blocks.map((b) => (b.id === apres.id ? { ...b, actId: lowApres, title: tr('Après: {0}, {1}', { 0: a.name, 1: a.village }), detail: tr('Sheltered swap. Was: {0}.', { 0: apres.title }), tags: without(b.tags, 'far', 'high', 'lift'), src: 'advisor' as const } : b))
+      lines.push(tr('Après moves to {0}, {1}.', { 0: a.name, 1: a.village }))
     }
     const dinner = blocks.find((b) => b.type === 'dinner' && (b.travel?.min ?? 0) >= 20)
     if (dinner?.travel) {
       blocks = blocks.map((b) => (b.id === dinner.id ? { ...b, travel: { ...b.travel!, min: b.travel!.min + 15, back: b.travel!.back != null ? b.travel!.back + 15 : undefined } } : b))
-      lines.push(`Allow 15 minutes more each way to dinner: leave by ${hm(dinner.start - dinner.travel.min - 15)}.`)
+      lines.push(tr('Allow 15 minutes more each way to dinner: leave by {0}.', { 0: hm(dinner.start - dinner.travel.min - 15) }))
     }
     if (ctx.trip?.weatherTurns) lines.push(ctx.trip.weatherTurns)
-    if (!lines.length) lines.push('Nothing in this day needs changing for snow.')
+    if (!lines.length) lines.push(tr('Nothing in this day needs changing for snow.'))
   }
 
   if (kind === 'lift-closed') {
     src = ctx.trip?.links.lifts
     const far = blocks.filter((b) => b.type === 'ski' && b.tags?.includes('far'))
     if (far.length) {
-      blocks = blocks.map((b) => (far.some((h) => h.id === b.id) ? { ...b, title: 'Ski the Courchevel side: link lift closed', detail: `Was: ${b.title}.`, tags: without(b.tags, 'high', 'far'), src: 'advisor' as const } : b))
-      lines.push('Skiers stay on the Courchevel side today.')
+      blocks = blocks.map((b) => (far.some((h) => h.id === b.id) ? { ...b, title: tr('Ski the Courchevel side: link lift closed'), detail: tr('Was: {0}.', { 0: b.title }), tags: without(b.tags, 'high', 'far'), src: 'advisor' as const } : b))
+      lines.push(tr('Skiers stay on the Courchevel side today.'))
     }
     const lunch = blocks.find((b) => b.type === 'lunch')
     const r = lunch?.restId ? ctx.rests[lunch.restId] : undefined
@@ -291,8 +292,8 @@ export function replan(day: Day, kind: ReplanKind, ctx: Ctx): Proposal {
     if (lunch && r && !['courchevel', 'latania', 'bozel'].includes(r.area)) {
       if (lowLunch && ctx.rests[lowLunch]) {
         blocks = applyRestaurant(blocks, lunch.id, lowLunch, ctx.rests[lowLunch]).map((b) => (b.id === lunch.id ? { ...b, tags: without(b.tags, 'far', 'high') } : b))
-        lines.push(`Lunch moves to ${ctx.rests[lowLunch].name}, ${ctx.rests[lowLunch].village}. Cancel ${r.name} if it is booked. New table: to book.`)
-      } else lines.push(`Lunch at ${r.name} is in another valley and may be out of reach. Call them.`)
+        lines.push(tr('Lunch moves to {0}, {1}. Cancel {2} if it is booked. New table: to book.', { 0: ctx.rests[lowLunch].name, 1: ctx.rests[lowLunch].village, 2: r.name }))
+      } else lines.push(tr('Lunch at {0} is in another valley and may be out of reach. Call them.', { 0: r.name }))
       for (const x of bookFor('lunch')) cancel.push({ bookId: x.id, title: x.book.title })
     }
     const apres = blocks.find((b) => b.type === 'apres' && b.tags?.includes('far'))
@@ -300,12 +301,12 @@ export function replan(day: Day, kind: ReplanKind, ctx: Ctx): Proposal {
     if (apres) {
       if (lowApres && ctx.acts[lowApres]) {
         const a = ctx.acts[lowApres]
-        blocks = blocks.map((b) => (b.id === apres.id ? { ...b, actId: lowApres, title: `Après: ${a.name}, ${a.village}`, detail: `Home valley swap. Was: ${apres.title}.`, tags: without(b.tags, 'far', 'high', 'lift'), src: 'advisor' as const } : b))
-        lines.push(`Après moves to ${a.name}, ${a.village}.`)
-      } else lines.push(`Après "${apres.title}" needs the link lift. Skip it if the link stays closed.`)
+        blocks = blocks.map((b) => (b.id === apres.id ? { ...b, actId: lowApres, title: tr('Après: {0}, {1}', { 0: a.name, 1: a.village }), detail: tr('Home valley swap. Was: {0}.', { 0: apres.title }), tags: without(b.tags, 'far', 'high', 'lift'), src: 'advisor' as const } : b))
+        lines.push(tr('Après moves to {0}, {1}.', { 0: a.name, 1: a.village }))
+      } else lines.push(tr('Après "{0}" needs the link lift. Skip it if the link stays closed.', { 0: apres.title }))
     }
-    if (!far.length && !lines.length) lines.push('Nothing in this day needs a link lift.')
-    lines.push('Check the live lift page before you leave, and enter the last lift time for today.')
+    if (!far.length && !lines.length) lines.push(tr('Nothing in this day needs a link lift.'))
+    lines.push(tr('Check the live lift page before you leave, and enter the last lift time for today.'))
   }
 
   const clean = lines.filter(Boolean)
@@ -320,11 +321,11 @@ export interface Answer { key: string; title: string; text: string; src?: Src[];
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 function restAnswer(id: string, r: Rest, lead?: string): Answer {
-  const bits = [lead, r.why ?? r.cuisine, priceText(r), dogText(r.dog), r.mum === 'yes' ? 'Mum can reach it without skis' : r.mum === 'no' ? 'Skiers only' : 'Access without skis: to confirm', r.tbc?.length ? `To confirm: ${r.tbc.join(', ')}` : ''].filter(Boolean)
+  const bits = [lead, r.why ?? r.cuisine, priceText(r), dogText(r.dog), r.mum === 'yes' ? tr('Mum can reach it without skis') : r.mum === 'no' ? tr('Skiers only') : tr('Access without skis: to confirm'), r.tbc?.length ? tr('To confirm: {0}', { 0: r.tbc.join(', ') }) : ''].filter(Boolean)
   return { key: id, title: `${r.name}, ${r.village}`, text: bits.join('. ') + '.', src: r.src, checked: r.checked, go: `/eat?open=${id}`, add: { kind: 'rest', id } }
 }
 function actAnswer(id: string, a: Act, lead?: string): Answer {
-  const bits = [lead, a.what, a.price ? `Price: ${a.price}` : '', a.when ?? '', a.minor === 'no' || a.adultsOnly ? 'Adults only: not for brother' : '', a.dog === 'no' ? 'Aston cannot come' : '', a.tbc?.length ? `To confirm: ${a.tbc.join(', ')}` : ''].filter(Boolean)
+  const bits = [lead, a.what, a.price ? tr('Price: {0}', { 0: a.price }) : '', a.when ?? '', a.minor === 'no' || a.adultsOnly ? tr('Adults only: not for brother') : '', a.dog === 'no' ? tr('Aston cannot come') : '', a.tbc?.length ? tr('To confirm: {0}', { 0: a.tbc.join(', ') }) : ''].filter(Boolean)
   return { key: id, title: `${a.name}, ${a.village}`, text: bits.join('. ').replace(/\.\./g, '.') + '.', src: a.src, checked: a.checked, go: `/do?open=${id}`, add: a.adultsOnly && a.cat !== 'apres' ? undefined : { kind: 'act', id }, tone: a.adultsOnly ? 'warn' : undefined }
 }
 function guideAnswer(g: Guide & { id: string }): Answer {
@@ -333,7 +334,7 @@ function guideAnswer(g: Guide & { id: string }): Answer {
   return { key: g.id, title: g.title, text, src: g.src, checked: g.checked, go }
 }
 
-export const CONCIERGE_HINTS = ['Fondue tonight', 'Where can Aston come?', 'Best après for all of us', 'Mum without skis', 'Cheapest dinner', 'Snow storm plan', 'Taxi home late', 'What do we wear?']
+export const CONCIERGE_HINTS = [tr('Fondue tonight'), tr('Where can Aston come?'), tr('Best après for all of us'), tr('Mum without skis'), tr('Cheapest dinner'), tr('Snow storm plan'), tr('Taxi home late'), tr('What do we wear?')]
 
 export function concierge(q: string, ctx: Ctx, date?: string): Answer[] {
   const n = norm(q)
@@ -347,23 +348,23 @@ export function concierge(q: string, ctx: Ctx, date?: string): Answer[] {
 
   if (has('karting', 'kart')) { const a = ctx.acts['act:karting']; if (a) push({ ...actAnswer('act:karting', a), add: undefined, tone: 'warn' }) }
   if (has('fondue', 'raclette', 'cheese')) {
-    for (const [id, r] of ranked(rests as any, /fondue/)) push(restAnswer(id, r as Rest, 'Our pick for fondue'))
+    for (const [id, r] of ranked(rests as any, /fondue/)) push(restAnswer(id, r as Rest, tr('Our pick for fondue')))
     for (const [id, r] of rests.filter(([, r]) => r.fondue)) push(restAnswer(id, r))
   }
-  if (has('christmas eve', 'eve', '24')) for (const [id, r] of ranked(rests as any, /eve/)) push(restAnswer(id, r as Rest, 'Our pick for Christmas Eve'))
-  if (has('christmas day', '25 ', 'christmas dinner') || n.trim() === '25') for (const [id, r] of ranked(rests as any, /christmas day/)) push(restAnswer(id, r as Rest, 'Our pick for Christmas Day'))
+  if (has(tr('christmas eve'), 'eve', '24')) for (const [id, r] of ranked(rests as any, /eve/)) push(restAnswer(id, r as Rest, tr('Our pick for Christmas Eve')))
+  if (has(tr('christmas day'), '25 ', tr('christmas dinner')) || n.trim() === '25') for (const [id, r] of ranked(rests as any, /christmas day/)) push(restAnswer(id, r as Rest, tr('Our pick for Christmas Day')))
   if (has('exclusive', 'special', 'luxur', 'fancy', 'michelin', 'treat')) {
-    for (const [id, r] of ranked(rests as any, /exclusive/)) push(restAnswer(id, r as Rest, 'Our pick for a special table'))
+    for (const [id, r] of ranked(rests as any, /exclusive/)) push(restAnswer(id, r as Rest, tr('Our pick for a special table')))
     for (const [id, r] of rests.filter(([, r]) => r.exclusive)) push(restAnswer(id, r))
   }
   if (has('cheap', 'value', 'budget', 'money', 'afford')) {
-    for (const [id, r] of ranked(rests as any, /value/)) push(restAnswer(id, r as Rest, 'Best value'))
+    for (const [id, r] of ranked(rests as any, /value/)) push(restAnswer(id, r as Rest, tr('Best value')))
     for (const [id, r] of rests.filter(([, r]) => r.priceMax != null && r.priceMax <= 45).sort((a, b) => (a[1].priceMax ?? 0) - (b[1].priceMax ?? 0))) push(restAnswer(id, r))
-    push({ key: 'cuts', title: 'If the money has not landed', text: 'The Advisor lists every booking that depends on the money, with a cheaper swap for each.', go: '/advisor?tab=cuts' })
+    push({ key: 'cuts', title: tr('If the money has not landed'), text: tr('The Advisor lists every booking that depends on the money, with a cheaper swap for each.'), go: '/advisor?tab=cuts' })
   }
   if (has('terrace', 'sunny', 'sun ', 'view')) {
-    for (const [id, r] of ranked(rests as any, /terrace/)) push(restAnswer(id, r as Rest, 'Best terrace lunch'))
-    for (const [id, a] of ranked(acts as any, /sunset/)) push(actAnswer(id, a as Act, 'Best sunset terrace'))
+    for (const [id, r] of ranked(rests as any, /terrace/)) push(restAnswer(id, r as Rest, tr('Best terrace lunch')))
+    for (const [id, a] of ranked(acts as any, /sunset/)) push(actAnswer(id, a as Act, tr('Best sunset terrace')))
     for (const [id, r] of rests.filter(([, r]) => r.terrace)) push(restAnswer(id, r))
   }
   if (has('dog', 'aston')) {
@@ -371,35 +372,35 @@ export function concierge(q: string, ctx: Ctx, date?: string): Answer[] {
     for (const [id, r] of rests.filter(([, r]) => r.dog === 'yes')) push(restAnswer(id, r))
     const sled = ctx.acts['act:dog-sledding']; if (has('sled') && sled) push(actAnswer('act:dog-sledding', sled))
   }
-  if (has('late', 'night', 'club', 'dance')) for (const [id, a] of acts.filter(([, a]) => a.adultsOnly || /late/.test(norm(a.ranks?.join(' ') ?? '')))) push(actAnswer(id, a, 'Adults only'))
+  if (has('late', 'night', 'club', 'dance')) for (const [id, a] of acts.filter(([, a]) => a.adultsOnly || /late/.test(norm(a.ranks?.join(' ') ?? '')))) push(actAnswer(id, a, tr('Adults only')))
   if (has('apres', 'party', 'music', 'drink', 'bar')) {
-    if (has('family', 'all of us', 'everyone', 'mum', 'brother')) for (const [id, a] of ranked(acts as any, /family/)) push(actAnswer(id, a as Act, 'Best family après'))
-    if (has('party')) for (const [id, a] of ranked(acts as any, /party/)) push(actAnswer(id, a as Act, 'Best party'))
+    if (has('family', tr('all of us'), 'everyone', 'mum', 'brother')) for (const [id, a] of ranked(acts as any, /family/)) push(actAnswer(id, a as Act, tr('Best family après')))
+    if (has('party')) for (const [id, a] of ranked(acts as any, /party/)) push(actAnswer(id, a as Act, tr('Best party')))
     for (const [id, a] of acts.filter(([, a]) => a.cat === 'apres' && a.ranks?.length)) push(actAnswer(id, a))
     for (const [id, a] of acts.filter(([, a]) => a.cat === 'apres' && a.family)) push(actAnswer(id, a))
   }
-  if (has('family', 'kids', 'everyone', 'all of us')) {
+  if (has('family', 'kids', 'everyone', tr('all of us'))) {
     for (const [id, r] of ranked(rests as any, /family/)) push(restAnswer(id, r as Rest))
     for (const [id, a] of ranked(acts as any, /family/)) push(actAnswer(id, a as Act))
   }
   if (has('spa', 'pool', 'swim', 'aquamotion', 'sauna')) { const a = ctx.acts['act:aquamotion']; if (a) push(actAnswer('act:aquamotion', a)) }
   if (has('sled', 'husk', 'luge', 'tobog')) for (const [id, a] of acts.filter(([, a]) => a.cat === 'dogsled' || a.cat === 'sledge')) push(actAnswer(id, a))
   if (has('horse', 'riding', 'pony')) for (const [id, a] of acts.filter(([, a]) => a.cat === 'horse')) push(actAnswer(id, a))
-  if (has('firework', 'torch', 'santa', 'world cup', 'slalom', 'event')) for (const [id, a] of acts.filter(([, a]) => a.cat === 'event')) push(actAnswer(id, a))
-  if (has('mum', 'mom', 'beginner', 'without ski', 'non skier', 'pedestrian')) {
-    if (day?.ski?.lesson) push({ key: 'lesson', title: "Mum's lesson", text: `${day.ski.lesson} ${day.ski.beginner ?? ''}`.trim(), go: `/days/${day.date}` })
+  if (has('firework', 'torch', 'santa', tr('world cup'), 'slalom', 'event')) for (const [id, a] of acts.filter(([, a]) => a.cat === 'event')) push(actAnswer(id, a))
+  if (has('mum', 'mom', 'beginner', tr('without ski'), tr('non skier'), 'pedestrian')) {
+    if (day?.ski?.lesson) push({ key: 'lesson', title: tr('Mum\'s lesson'), text: `${day.ski.lesson} ${day.ski.beginner ?? ''}`.trim(), go: `/days/${day.date}` })
     for (const [id, r] of rests.filter(([, r]) => r.mum === 'yes').slice(0, 5)) push(restAnswer(id, r))
-    push({ key: 'replan-mum', title: 'Mum is tired?', text: 'The Advisor can take the lesson off the day in one tap and show what to cancel.', go: '/advisor?tab=replan' })
+    push({ key: 'replan-mum', title: tr('Mum is tired?'), text: tr('The Advisor can take the lesson off the day in one tap and show what to cancel.'), go: '/advisor?tab=replan' })
   }
-  if (has('brother', 'teen', '14', 'minor', 'under 18')) {
+  if (has('brother', 'teen', '14', 'minor', tr('under 18'))) {
     for (const [id, a] of acts.filter(([, a]) => a.minor === 'yes' && a.cat !== 'apres').slice(0, 4)) push(actAnswer(id, a))
-    push({ key: 'rule-brother', title: 'House rule', text: ctx.trip?.rules.find((r) => /Brother/.test(r)) ?? 'Brother: no alcohol, no nightclubs.' })
+    push({ key: 'rule-brother', title: tr('House rule'), text: ctx.trip?.rules.find((r) => /Brother/.test(r)) ?? tr('Brother: no alcohol, no nightclubs.') })
   }
   if (has('snow', 'storm', 'weather', 'wind', 'forecast', 'fog')) {
-    push({ key: 'weather', title: 'Weather plan', text: `${ctx.trip?.weatherTurns ?? ''} This app does not show live weather. Open the official pages.`.trim(), src: [...(ctx.trip?.links.weather ?? []), ...(ctx.trip?.links.snow ?? [])], go: '/advisor?tab=replan' })
+    push({ key: 'weather', title: tr('Weather plan'), text: tr('{0} This app does not show live weather. Open the official pages.', { 0: ctx.trip?.weatherTurns ?? '' }).trim(), src: [...(ctx.trip?.links.weather ?? []), ...(ctx.trip?.links.snow ?? [])], go: '/advisor?tab=replan' })
   }
-  if (has('lift', 'last lift', 'gondola', 'closed', 'piste')) {
-    push({ key: 'lifts', title: 'Lifts', text: 'Lift times change every day. Open the live page, then enter today\'s last lift on the day screen: the app warns you if the plan runs past it.', src: ctx.trip?.links.lifts, go: date ? `/days/${date}` : '/days' })
+  if (has('lift', tr('last lift'), 'gondola', 'closed', 'piste')) {
+    push({ key: 'lifts', title: tr('Lifts'), text: tr('Lift times change every day. Open the live page, then enter today\'s last lift on the day screen: the app warns you if the plan runs past it.'), src: ctx.trip?.links.lifts, go: date ? `/days/${date}` : '/days' })
   }
   if (has('taxi', 'cab', 'bus', 'shuttle', 'park', 'drive', 'chain', 'road', 'tunnel', 'frejus', 'toll', 'traffic')) {
     const want = has('taxi', 'cab') ? /taxi/ : has('bus', 'shuttle') ? /bus|shuttle/ : has('park') ? /praz|moriond|1850|meribel|tania/ : /road|taxi/
@@ -407,15 +408,15 @@ export function concierge(q: string, ctx: Ctx, date?: string): Answer[] {
   }
   if (has('wear', 'dress', 'clothes', 'outfit', 'shoes')) {
     const ids = day ? dressFor(day, ctx) : []
-    for (const g of ctx.guides.filter((g) => g.type === 'dress' && (ids.length ? ids.includes(g.id) : true)).slice(0, 4)) push({ key: g.id, title: `Wear: ${g.title}`, text: [g.code && g.code !== 'No code' ? `Dress code: ${g.code}.` : '', g.all, g.avoid ? `Avoid: ${g.avoid}` : ''].filter(Boolean).join(' '), checked: g.checked, go: `/dress${day ? `?day=${day.date}` : ''}` })
+    for (const g of ctx.guides.filter((g) => g.type === 'dress' && (ids.length ? ids.includes(g.id) : true)).slice(0, 4)) push({ key: g.id, title: tr('Wear: {0}', { 0: g.title }), text: [g.code && g.code !== 'No code' ? tr('Dress code: {0}.', { 0: g.code }) : '', g.all, g.avoid ? tr('Avoid: {0}', { 0: g.avoid }) : ''].filter(Boolean).join(' '), checked: g.checked, go: `/dress${day ? `?day=${day.date}` : ''}` })
   }
-  if (has('pack', 'bring', 'luggage', 'suitcase')) push({ key: 'pack', title: 'Packing lists', text: 'One list per person, plus Aston and the car. Tick as you pack.', go: '/packing' })
+  if (has('pack', 'bring', 'luggage', 'suitcase')) push({ key: 'pack', title: tr('Packing lists'), text: tr('One list per person, plus Aston and the car. Tick as you pack.'), go: '/packing' })
   if (has('book', 'reserve', 'reservation', 'table', 'call')) {
     const due = ctx.books.filter((b) => open(b.status)).sort((a, b) => (a.book.deadline ?? '9').localeCompare(b.book.deadline ?? '9')).slice(0, 4)
-    if (due.length) push({ key: 'due', title: `${ctx.books.filter((b) => open(b.status)).length} bookings still open`, text: due.map((d) => `${d.book.title}${d.book.deadline ? ` (by ${shortDate(d.book.deadline)})` : ''}`).join('. ') + '.', go: '/book', tone: 'warn' })
+    if (due.length) push({ key: 'due', title: tr('{0} bookings still open', { 0: ctx.books.filter((b) => open(b.status)).length }), text: due.map((d) => `${d.book.title}${d.book.deadline ? ` (by ${shortDate(d.book.deadline)})` : ''}`).join('. ') + '.', go: '/book', tone: 'warn' })
     const g = ctx.guides.find((x) => x.id === 'guide:bookhow-restaurants'); if (g) push(guideAnswer(g))
   }
-  if (has('pass', 'forfait', 'lift ticket')) { const g = ctx.guides.find((x) => x.id === 'guide:bookhow-passes'); if (g) push(guideAnswer(g)) }
+  if (has('pass', 'forfait', tr('lift ticket'))) { const g = ctx.guides.find((x) => x.id === 'guide:bookhow-passes'); if (g) push(guideAnswer(g)) }
   if (has('rental', 'rent', 'hire', 'skis', 'boots')) { const g = ctx.guides.find((x) => x.id === 'guide:bookhow-rental'); if (g) push(guideAnswer(g)) }
   if (has('lesson', 'esf', 'instructor')) { const g = ctx.guides.find((x) => x.id === 'guide:bookhow-lessons'); if (g) push(guideAnswer(g)) }
 
