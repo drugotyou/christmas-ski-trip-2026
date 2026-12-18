@@ -138,7 +138,7 @@ function MemberRow({ m, online, status, person, admin, self, onEdit }: { m: Memb
       <div className="flex items-center gap-3">
         <MemberAvatar id={m.id} name={m.name} color={m.color} size={44} ring={online} />
         <span className="min-w-0 flex-1">
-          <span className="block font-bold">{m.name}{self ? ' (you)' : ''}</span>
+          <span className="block font-bold">{m.name}{self ? ` (${tr('You').toLowerCase()})` : ''}</span>
           <span className="block text-ink2 text-[0.94rem]">{[m.role === 'admin' ? tr('Admin') : m.role === 'friend' ? tr('Bookings only') : person ?? tr('Family'), online ? 'online' : ''].filter(Boolean).join(', ')}</span>
           {status?.text && <span className="tag tag-pine mt-1">{status.text}, {ago(status.at)}</span>}
         </span>

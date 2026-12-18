@@ -1,7 +1,7 @@
 {
-  "name": "Three Valleys Family Plan",
-  "short_name": "Family Plan",
-  "description": "Our family ski week, one day at a time.",
+  "name": "Tre Valli: piano di famiglia",
+  "short_name": "Piano famiglia",
+  "description": "La nostra settimana di sci in famiglia, un giorno alla volta.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,8 +9,24 @@
   "background_color": "#f1f5f7",
   "theme_color": "#f1f5f7",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "it"
 }

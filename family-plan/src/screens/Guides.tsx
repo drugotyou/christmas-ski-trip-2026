@@ -102,7 +102,7 @@ export function Dress() {
       <div className="px-4 pb-4">
         {WHO.map(([k, label]) => (g[k] ? (
           <div key={k} className={`py-2.5 border-b border-line last:border-b-0 ${me?.person === k ? 'bg-pinesoft -mx-2 px-2 rounded-xl border-b-0' : ''}`}>
-            <p className="text-[0.9rem] font-bold text-ink2">{label}{me?.person === k ? ' (you)' : ''}</p>
+            <p className="text-[0.9rem] font-bold text-ink2">{label}{me?.person === k ? ` (${tr('You').toLowerCase()})` : ''}</p>
             <p className="mt-0.5">{g[k]}</p>
           </div>
         ) : null))}
