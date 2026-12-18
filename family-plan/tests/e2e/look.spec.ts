@@ -17,6 +17,12 @@ test.describe('a friendlier Today', () => {
     await p.getByTestId('tab-eat').click()
     await p.getByTestId('kind-spa').click()
     await expect(p.getByTestId('act-pool')).toBeVisible()
+    // the round plus in the middle opens the shortcuts, and a day has its own plus at the side
+    await p.getByTestId('fab').click()
+    await expect(p.getByTestId('tick-next')).toBeVisible()
+    await p.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await p.getByTestId('tab-days').click()
+    await expect(p.getByTestId('day-suggest')).toHaveCount(1)
     await sis.ctx.close()
   })
 

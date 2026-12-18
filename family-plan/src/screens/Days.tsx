@@ -62,13 +62,13 @@ export function Days({ date }: { date?: string }) {
           calmT.current = setTimeout(() => { jumping.current = false; read() }, 120)
           if (!jumping.current) read()
         }}>
-        {days.map((d) => <section key={d.date} data-date={d.date} aria-label={shortDate(d.date)}><DayView day={d} nowMin={d.date === now.date ? now.min : undefined} /></section>)}
+        {days.map((d) => <section key={d.date} data-date={d.date} aria-label={shortDate(d.date)}><DayView day={d} current={d.date === (active ?? days[idx]?.date)} nowMin={d.date === now.date ? now.min : undefined} /></section>)}
       </div>
     </div>
   )
 }
 
-function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
+function DayView({ day, nowMin, current }: { day: Day; nowMin?: number; current: boolean }) {
   const me = useMe()
   const trip = useTrip()
   const [, go] = useLocation()
@@ -82,11 +82,14 @@ function DayView({ day, nowMin }: { day: Day; nowMin?: number }) {
   return (
     <div className="pb-[8rem]">
       <DayHeader day={day} />
+      {/* One round plus at the side of the day: add a step (admin) or suggest one (family). */}
+      {current && <button type="button" aria-label={admin ? tr('Add') : tr('Suggest')} disabled={admin && day.locked} data-testid={admin ? 'day-add' : 'day-suggest'}
+        onClick={() => (admin ? setAdd(true) : setIdea(true))}
+        className="press fixed z-20 right-4 grid place-items-center w-14 h-14 rounded-full bg-ink text-bg disabled:opacity-40" style={{ bottom: 'calc(6.4rem + env(safe-area-inset-bottom, 0px))', boxShadow: 'var(--shadow-lift)' }}>
+        <Icon name="plus" size={26} stroke={2.6} />
+      </button>}
       <div className="mt-3"><DayMap day={day} /></div>
       <div className="hscroll noscroll mt-3">
-        {admin
-          ? <button type="button" className="chip press shrink-0" onClick={() => setAdd(true)} disabled={day.locked} data-testid="day-add"><Icon name="plus" size={18} />{tr('Add')}</button>
-          : <button type="button" className="chip press shrink-0" onClick={() => setIdea(true)} data-testid="day-suggest"><Icon name="plus" size={18} />{tr('Suggest')}</button>}
         <button type="button" className="chip press shrink-0" onClick={() => setShare(true)} data-testid="day-share"><Icon name="share" size={18} />{tr('Share')}</button>
         {admin && (
           <button type="button" className="chip press shrink-0" aria-pressed={!!day.locked} data-testid="day-lock"
