@@ -12,6 +12,14 @@ It is a static app (Vite, React, TypeScript, Tailwind) with a small Supabase bac
 
 To keep it on the phone: iPhone, Share, **Add to Home Screen**. Android, browser menu, **Install app**. After that it opens with no signal, and ticks or messages made offline are sent when signal returns.
 
+**iPhone only:** the Home Screen app keeps its own storage, apart from Safari, so it opens on the Join screen again. Do this once:
+
+1. In Safari, where you already joined, open **Settings** (your initial, top right) and tap **Copy my key**.
+2. Add the app to the Home Screen and open the new icon.
+3. Tap **Paste** under "Already joined on this phone?". You carry on as the same person, with your ticks and messages.
+
+The key is your personal pass. It also opens the plan as you in another browser or on a second device. Whoever has it acts as you, so keep it to yourself. Typing the family code again also works, but it adds you a second time: the admin can remove the spare entry on the Family screen.
+
 Three kinds of link exist, each from its own code:
 
 | Link | Who | Can do |

@@ -4,7 +4,7 @@ import { toast } from '../lib/bus'
 import { loadEncryptedSeed } from '../lib/seedfile'
 import { usePeople } from '../lib/select'
 import { api, ApiError } from '../sync/backend'
-import { join, pull, saveProfile, signOut, token, useApp } from '../sync/store'
+import { join, joinWithKey, pull, saveProfile, signOut, token, useApp } from '../sync/store'
 import type { Doc } from '../sync/types'
 import { Avatar, Icon, Note } from '../ui/kit'
 
@@ -17,6 +17,7 @@ const ERR: Record<string, string> = {
   NO_BACKEND: 'This copy of the app is not connected to a database.',
 }
 const errText = (e: unknown) => ERR[e instanceof ApiError ? e.code : ''] ?? 'Something went wrong. Try again.'
+const KEY_RE = /^[A-Za-z0-9-]{32,120}$/
 
 function codeFromUrl(loc: string): string {
   const fromPath = loc.match(/^\/join\/([A-Za-z0-9-]+)/)?.[1]
@@ -54,6 +55,38 @@ export function Join({ start, done }: { start: () => void; done: () => void }) {
   }
 
   const finish = () => { done(); go('/') }
+
+  // The Home Screen app on iPhone starts with empty storage, so someone who joined in the browser lands here again.
+  const standalone = useMemo(() => matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone === true, [])
+  const [keyOpen, setKeyOpen] = useState(standalone)
+  const [key, setKey] = useState('')
+  const [keyErr, setKeyErr] = useState('')
+  const openWithKey = async (raw?: string) => {
+    const k = (raw ?? key).trim()
+    if (busy) return
+    setKeyErr('')
+    if (!KEY_RE.test(k)) { setKeyErr('That does not look like a key. Copy it again: Settings, then Copy my key.'); return }
+    setBusy(true)
+    start()
+    try {
+      await joinWithKey(k)
+      finish()
+    } catch (e2) {
+      done()
+      setKeyErr(e2 instanceof ApiError && e2.code === 'BOZEL_AUTH' ? 'That key does not work. Copy it again in the browser where you joined: Settings, then Copy my key.' : errText(e2))
+    }
+    setBusy(false)
+  }
+  const pasteKey = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim()
+      setKey(t)
+      if (KEY_RE.test(t)) void openWithKey(t)
+      else setKeyErr('No key was copied. Copy it first: Settings, then Copy my key.')
+    } catch {
+      setKeyErr('Pasting was not allowed. Press and hold the box, then choose Paste.')
+    }
+  }
 
   if (me && step === 'form' && !busy) {
     return (
@@ -130,6 +163,19 @@ export function Join({ start, done }: { start: () => void; done: () => void }) {
     setBusy(false)
   }
 
+  const keyPanel = (
+    <div className="card p-4" data-testid="key-panel">
+      <p className="font-bold">Already joined on this phone?</p>
+      <p className="text-ink2 text-[0.95rem] mt-1">In the browser where you joined, open Settings and tap Copy my key. Paste it here and you carry on as the same person.</p>
+      <div className="flex gap-2 mt-3">
+        <input className="field num min-w-0 flex-1" value={key} onChange={(e) => setKey(e.target.value)} aria-label="Your key" placeholder="Your key" autoCapitalize="none" autoCorrect="off" autoComplete="off" spellCheck={false} data-testid="key-input" />
+        {!!navigator.clipboard?.readText && <button type="button" className="btn btn-soft press shrink-0" onClick={() => void pasteKey()} data-testid="key-paste">Paste</button>}
+      </div>
+      {keyErr && <div className="mt-3" role="alert"><Note kind="warn">{keyErr}</Note></div>}
+      <button type="button" className="btn btn-pine press w-full mt-3" disabled={busy || !key.trim()} onClick={() => void openWithKey()} data-testid="key-go">{busy ? 'Opening' : 'Open my plan'}</button>
+    </div>
+  )
+
   return (
     <div className="min-h-dvh mx-auto max-w-[30rem]">
       <div className="photo-head h-[38dvh] min-h-[15rem]">
@@ -140,7 +186,9 @@ export function Join({ start, done }: { start: () => void; done: () => void }) {
           <h1 className="serif text-[2.3rem]">Join the ski week</h1>
         </div>
       </div>
-      <form className="px-5 pt-5 pb-8 safe-b" onSubmit={submit} noValidate>
+      {standalone && <div className="px-5 pt-5">{keyPanel}</div>}
+      <form className="px-5 pt-5 pb-5" onSubmit={submit} noValidate>
+        {standalone && <p className="font-bold text-ink2 mb-3">First time here? Join below.</p>}
         <label className="block">
           <span className="font-bold">Your name</span>
           <input className="field mt-1.5" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" autoCapitalize="words" maxLength={40} placeholder="As the family knows you" data-testid="join-name" enterKeyHint="go" />
@@ -163,6 +211,11 @@ export function Join({ start, done }: { start: () => void; done: () => void }) {
         <button type="submit" className="btn btn-pine press w-full mt-5" disabled={busy} data-testid="join-go">{busy ? 'Joining' : 'Join'}</button>
         <p className="text-ink2 text-[0.95rem] mt-4">No password and no email. The link is the key, so only share it with the family.</p>
       </form>
+      <div className="px-5 pb-8 safe-b">
+        {!standalone && (keyOpen
+          ? keyPanel
+          : <button type="button" className="btn btn-line press w-full" onClick={() => setKeyOpen(true)} data-testid="key-open">I already joined: use my key</button>)}
+      </div>
     </div>
   )
 }

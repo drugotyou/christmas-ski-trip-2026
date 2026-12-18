@@ -289,6 +289,26 @@ export async function join(code: string, name: string, color: string, person: st
   return s
 }
 
+/**
+ * Open the trip as a member who has already joined, using their key (the session token copied from
+ * another browser). The Home Screen app on iPhone keeps its own storage, apart from Safari, so this is
+ * how the same person carries on there without joining a second time.
+ */
+export async function joinWithKey(key: string): Promise<Session> {
+  const tok = key.trim()
+  const res = await api.pull(tok, 0)
+  for (const id of [...docs.keys()]) dropLocal(id)
+  outbox.clear()
+  const s: Session = { token: tok, me: res.me, trip: res.trip, topic: res.topic }
+  setState({ session: s, pending: 0 })
+  applyRemote(res.docs, true)
+  cursor = res.rev
+  lastPull = Date.now()
+  startSync()
+  await persistNow()
+  return s
+}
+
 export async function saveProfile(name: string, color: string, person: string | null) {
   const s = state.session
   if (!s) return

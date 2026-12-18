@@ -5,7 +5,7 @@ import { buildIcs } from '../lib/ics'
 import { askNotify, checkReminders, notifyState, remindersOn, setRemindersOn, showNote } from '../lib/notify'
 import { remindersFor } from '../lib/reminders'
 import { allDays, focusDate, useDays, useNow, useTrip } from '../lib/select'
-import { download } from '../lib/share'
+import { copyText, download } from '../lib/share'
 import { setMode, THEME_LABEL, useThemeMode, type ThemeMode } from '../lib/theme'
 import { ago, hm } from '../lib/time'
 import { api, ApiError } from '../sync/backend'
@@ -26,6 +26,7 @@ export function Settings() {
   const [reset, setReset] = useState<null | 'plan' | 'all'>(null)
   const [busy, setBusy] = useState(false)
   const [installed, setInstalled] = useState(false)
+  const [showKey, setShowKey] = useState(false)
   const admin = isAdmin(me)
   const day = days.find((d) => d.date === focusDate(days, now.date))
   const rems = day ? remindersFor(day) : []
@@ -90,6 +91,15 @@ export function Settings() {
         </div>
         <div className="mx-4 mt-2.5">
           <Note kind={installed ? 'pine' : 'info'}>{installed ? 'Installed on the Home Screen. It opens with no signal.' : 'Install it: on iPhone tap Share, then Add to Home Screen. On Android open the browser menu and tap Install app. It then opens with no signal.'}</Note>
+        </div>
+        <div className="mx-4 mt-2.5 card p-4">
+          <p className="font-bold">Your key</p>
+          <p className="text-ink2 text-[0.95rem] mt-1">On iPhone the Home Screen app starts empty. Copy your key here first, open the new icon and paste it there: you carry on as the same person. It works in another browser too. Keep it to yourself, because whoever has it acts as you.</p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <button type="button" className="btn btn-soft press" onClick={() => void copyText(token(), 'Key copied. Paste it in the Home Screen app.')} data-testid="copy-key"><Icon name="copy" size={19} />Copy my key</button>
+            <button type="button" className="btn btn-line press" aria-expanded={showKey} onClick={() => setShowKey((v) => !v)} data-testid="show-key">{showKey ? 'Hide it' : 'Show it'}</button>
+          </div>
+          {showKey && <p className="mt-3 p-3 rounded-xl bg-surface2 num break-all select-all text-[0.95rem]" data-testid="my-key">{token()}</p>}
         </div>
       </Section>
 

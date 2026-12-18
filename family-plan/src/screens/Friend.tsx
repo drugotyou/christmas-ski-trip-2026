@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { setBookState, useBookings, usePeople, type BState } from '../lib/select'
+import { copyText } from '../lib/share'
 import { longDate, shortDate } from '../lib/time'
-import { signOut, useData, useDoc, useMe } from '../sync/store'
+import { signOut, token, useData, useDoc, useMe } from '../sync/store'
 import type { Book, Guide, Rest } from '../sync/types'
 import { BookStatusPicker, CopyBlock, Fact, StatusTag, SyncPill } from '../ui/bits'
 import { Empty, Icon, Note, Sheet, Sources, Tbc, tel } from '../ui/kit'
@@ -80,7 +81,9 @@ export function Friend() {
 
       <section className="px-4 mt-8">
         <Note>You only see the restaurant bookings. The family chat, money and schedule are not shared with this link.</Note>
-        <button type="button" className="btn btn-line press w-full mt-4" onClick={() => void signOut()}><Icon name="logout" size={19} />Leave on this phone</button>
+        <p className="text-ink2 text-[0.95rem] mt-4">Adding this page to the iPhone Home Screen? It starts empty there. Copy your key first, then paste it where it says Your key.</p>
+        <button type="button" className="btn btn-soft press w-full mt-2.5" onClick={() => void copyText(token(), 'Key copied. Paste it where it says Your key.')} data-testid="copy-key"><Icon name="copy" size={19} />Copy my key</button>
+        <button type="button" className="btn btn-line press w-full mt-2.5" onClick={() => void signOut()}><Icon name="logout" size={19} />Leave on this phone</button>
       </section>
 
       {cur && <TaskSheet id={cur.id} book={cur.book} onClose={() => setOpen(null)} brief={brief} />}
