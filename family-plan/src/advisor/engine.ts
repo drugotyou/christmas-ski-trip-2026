@@ -88,7 +88,8 @@ export function dayAdvice(day: Day, ctx: Ctx): Advice {
   if (lesson) plan.push(`Mum's lesson at ${hm(lesson.start)}`)
   if (lunch) plan.push(`lunch at ${hm(lunch.start)}`)
   if (dinner) plan.push(`dinner at ${hm(dinner.start)}`)
-  lines.push({ icon: 'route', title: 'Best plan', text: `${day.title} ${plan.length ? plan.join(', ') + '.' : ''}`.trim(), go: `/days/${day.date}` })
+  const steps = plan.join(', ')
+  lines.push({ icon: 'route', title: 'Best plan', text: `${day.title} ${steps ? steps[0].toUpperCase() + steps.slice(1) + '.' : ''}`.trim(), go: `/days/${day.date}` })
 
   if (lunch) {
     const r = lunch.restId ? ctx.rests[lunch.restId] : undefined
