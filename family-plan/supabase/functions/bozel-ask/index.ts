@@ -91,6 +91,10 @@ ${guides}`.slice(0, 110000)
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 800, system, messages: [...history, { role: 'user', content: question }] }),
   })
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}))
+    console.error(`anthropic ${res.status} ${e?.error?.type ?? ''} ${String(e?.error?.message ?? '').replace(/sk-ant-[\w-]+/g, '[key]').slice(0, 200)}`)
+  }
   if (!res.ok) return json({ error: res.status === 401 ? 'BAD_KEY' : res.status === 429 || res.status === 529 ? 'BUSY' : 'AI_ERROR', status: res.status }, 502)
   const out = await res.json()
   const text = (out.content ?? []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n').trim()
