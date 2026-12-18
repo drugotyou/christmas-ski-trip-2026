@@ -14,6 +14,7 @@ import { AddBlockSheet } from './screens/Timeline'
 import { Join, Setup } from './screens/Join'
 import { Friend } from './screens/Friend'
 import { Today } from './screens/Today'
+import { Ask } from './screens/Ask'
 import { Days } from './screens/Days'
 import { Admin } from './screens/Admin'
 import { Eat } from './screens/Eat'
@@ -107,6 +108,7 @@ function Shell() {
           <Route path="/do">{() => <Do />}</Route>
           <Route path="/eat-all">{() => <Eat />}</Route>
           <Route path="/admin" component={Admin} />
+          <Route path="/ask" component={Ask} />
           <Route path="/family" component={Family} />
           <Route path="/money" component={Money} />
           <Route path="/book" component={BookPage} />

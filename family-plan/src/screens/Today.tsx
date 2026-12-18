@@ -132,6 +132,7 @@ export function Today() {
           {wear && <Link href={`/dress?day=${day.date}`} className="press flex items-center gap-2 px-4 py-3.5 text-[1.08rem]"><span className="flex-1 min-w-0"><span className="text-ink2">{tr('Wear')}</span> <span className="font-bold">{wear}</span></span><Icon name="right" className="text-ink2 shrink-0" /></Link>}
           {trip.links?.weather?.[0] && <a href={trip.links.weather[0].u} target="_blank" rel="noreferrer" className="press flex items-center gap-2 px-4 py-3.5 text-[1.08rem]"><span className="flex-1"><span className="text-ink2">{tr('Weather')}</span> <span className="font-bold">{tr('Open the forecast')}</span></span><Icon name="ext" className="text-ink2 shrink-0" /></a>}
         </div>
+        <Link href="/ask" className="press mx-6 card px-6 py-5 flex items-center gap-3" data-testid="ask-link"><span className="flex-1"><span className="block text-ink2 text-[0.875rem]">{tr('A question about the trip?')}</span><span className="block text-[1.0625rem] font-medium">{tr('Ask Claude')}</span></span><Icon name="right" className="text-ink2" /></Link>
         <SuggestionsCard />
         {admin && <><ConflictsCard day={day} editable /><LastLiftRow day={day} /><ApproveRow day={day} /></>}
         </>}

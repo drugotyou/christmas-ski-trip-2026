@@ -55,6 +55,18 @@ async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   return out.data as T
 }
 
+/** Ask Claude about the plan. The key stays on the server: the phone only sends the question and its session token. */
+export async function askAi(token: string, question: string, history: { role: 'user' | 'assistant'; content: string }[] = []): Promise<string> {
+  if (DEV_URL || !SUPA_URL || !SUPA_KEY) throw new ApiError('NOT_CONFIGURED')
+  let res: Response
+  try {
+    res = await fetch(`${SUPA_URL}/functions/v1/bozel-ask`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPA_KEY, authorization: `Bearer ${SUPA_KEY}` }, body: JSON.stringify({ token, question, history }) })
+  } catch { throw new ApiError('NETWORK') }
+  const body = await res.json().catch(() => ({}))
+  if (!res.ok || !body.answer) throw new ApiError(body?.error || 'AI_ERROR')
+  return body.answer as string
+}
+
 export const api = {
   configured: () => Boolean(DEV_URL || (SUPA_URL && SUPA_KEY)),
   join: (code: string, name: string, color: string, person: string | null) =>

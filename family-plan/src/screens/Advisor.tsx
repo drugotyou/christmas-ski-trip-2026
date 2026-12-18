@@ -8,7 +8,8 @@ import { focusDate, getDay, saveDay, setBookState, useDays, useNow, useTrip } fr
 import { hm, shortDate } from '../lib/time'
 import { sortBlocks } from '../lib/timeline'
 import { isAdmin } from '../sync/permissions'
-import { useMe } from '../sync/store'
+import { token, useMe } from '../sync/store'
+import { askAi } from '../sync/backend'
 import type { Block, Day } from '../sync/types'
 import { Comments, DayChips, StatusTag, VoteBar } from '../ui/bits'
 import { Chip, Empty, Icon, Note, PageHead, Seg, Sources } from '../ui/kit'
@@ -202,6 +203,11 @@ function Ask({ date }: { date?: string }) {
   const [, go] = useLocation()
   const [text, setText] = useState('')
   const [asked, setAsked] = useState('')
+  const [ai, setAi] = useState<{ q: string; text?: string; err?: string } | null>(null)
+  const askClaude = (q: string) => {
+    setAi({ q })
+    askAi(token(), q).then((text) => setAi((cur) => (cur?.q === q ? { q, text } : cur))).catch((e: { code?: string }) => setAi((cur) => (cur?.q === q ? { q, err: e.code ?? 'AI_ERROR' } : cur)))
+  }
   const answers = useMemo<Answer[]>(() => (asked ? concierge(asked, ctx, date) : []), [asked, ctx, date])
   const admin = isAdmin(me)
   const day = ctx.days.find((d) => d.date === date)
@@ -212,14 +218,23 @@ function Ask({ date }: { date?: string }) {
   }
   return (
     <div className="mt-4" data-testid="ask">
-      <form className="px-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); setAsked(text.trim()) }}>
+      <form className="px-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); setAsked(text.trim()); askClaude(text.trim()) }}>
         <input className="field flex-1" value={text} onChange={(e) => setText(e.target.value)} placeholder={tr('Ask about food, après, getting around')} enterKeyHint="search" aria-label={tr('Ask the advisor')} data-testid="ask-input" />
         <button type="submit" className="btn btn-pine press !px-4" aria-label={tr('Ask')} disabled={!text.trim()} data-testid="ask-go"><Icon name="send" /></button>
       </form>
       <div className="hscroll noscroll mt-2.5">
         {CONCIERGE_HINTS.map((h) => <Chip key={h} on={asked === h} onClick={() => { setText(h); setAsked(h) }}>{h}</Chip>)}
       </div>
-      {asked && answers.length === 0 && <Empty icon="spark" title={tr('Nothing in the research on that')}>{tr('Try a simpler word: fondue, taxi, terrace, spa, Aston.')}</Empty>}
+      {ai && ai.err !== 'NOT_CONFIGURED' && (
+        <div className="mx-4 mt-3 card p-6" data-testid="ai-answer" aria-live="polite">
+          <p className="text-ink2 text-[0.875rem]">Claude</p>
+          {!ai.text && !ai.err && <p className="mt-2 text-ink2">{tr('Thinking')}</p>}
+          {ai.text && <p className="mt-2 whitespace-pre-line">{ai.text}</p>}
+          {ai.err && <p className="mt-2 text-warn">{ai.err === 'SLOW_DOWN' ? tr('Too many questions this hour. Try again later.') : ai.err === 'NETWORK' ? tr('No signal. Try again when you are online.') : tr('Claude could not answer right now.')}</p>}
+          {ai.text && <p className="mt-3 text-ink2 text-[0.875rem]">{tr('An AI answer from the saved plan. It cannot book or change anything. Check what matters.')}</p>}
+        </div>
+      )}
+      {asked && answers.length === 0 && !ai?.text && <Empty icon="spark" title={tr('Nothing in the research on that')}>{tr('Try a simpler word: fondue, taxi, terrace, spa, Aston.')}</Empty>}
       <ul className="px-4 mt-3 space-y-2.5">
         {answers.map((a) => (
           <li key={a.key} className={`card p-4 ${a.tone === 'warn' ? '!bg-warnsoft' : ''}`} data-testid="answer">

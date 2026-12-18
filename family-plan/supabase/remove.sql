@@ -12,3 +12,5 @@ begin
 end $$;
 select cron.unschedule(jobname) from cron.job where jobname like 'bozel-%';
 drop schema if exists bozel cascade;
+
+-- Also delete by hand in the Supabase dashboard: Edge Functions > bozel-ask, and the secret ANTHROPIC_API_KEY.
