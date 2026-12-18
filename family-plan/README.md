@@ -20,6 +20,12 @@ To keep it on the phone: iPhone, Share, **Add to Home Screen**. Android, browser
 
 The key is your personal pass. It also opens the plan as you in another browser or on a second device. Whoever has it acts as you, so keep it to yourself. Typing the family code again also works, but it adds you a second time: the admin can remove the spare entry on the Family screen.
 
+## Pictures
+
+- Photos at the top of days and pages are the ones from the trip PDF.
+- The small drawings (chalet, skis, fondue pot, Aston) are original to this app: `src/ui/art.tsx`. A drawing on a restaurant card is a symbol of the food, not a picture of the place.
+- Faces and moments are the family's own: add your photo in **Family, Edit**, and post photos in the chat. The newest one shows on the **Moments** tile on Today.
+
 Three kinds of link exist, each from its own code:
 
 | Link | Who | Can do |

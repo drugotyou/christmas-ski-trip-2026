@@ -106,11 +106,11 @@ export function Seg<T extends string>({ value, onChange, options, label }: { val
   )
 }
 
-export function Avatar({ name, color, size = 36, ring }: { name: string; color: string; size?: number; ring?: boolean }) {
+export function Avatar({ name, color, size = 36, ring, photo }: { name: string; color: string; size?: number; ring?: boolean; photo?: string }) {
   return (
-    <span aria-hidden="true" className="inline-grid place-items-center rounded-full font-bold text-white shrink-0"
+    <span aria-hidden="true" className="inline-grid place-items-center rounded-full font-bold text-white shrink-0 overflow-hidden"
       style={{ width: size, height: size, background: color, fontSize: size * 0.44, boxShadow: ring ? '0 0 0 3px var(--surface), 0 0 0 5px #2fae6e' : undefined }}>
-      {(name || '?').slice(0, 1).toUpperCase()}
+      {photo ? <img src={photo} alt="" className="w-full h-full object-cover" data-testid="avatar-photo" /> : (name || '?').slice(0, 1).toUpperCase()}
     </span>
   )
 }
@@ -157,7 +157,28 @@ export function Empty({ icon = 'snow', title, children }: { icon?: string; title
   )
 }
 
-export function PageHead({ title, sub, back, right }: { title: string; sub?: string; back?: () => void; right?: ReactNode }) {
+export function PageHead({ title, sub, back, right, photo }: { title: string; sub?: string; back?: () => void; right?: ReactNode; photo?: string }) {
+  if (photo) {
+    return (
+      <header>
+        <div className="photo-head h-[10.5rem]">
+          <img src={`/photos/${photo}.webp`} alt="" />
+          <div className="scrim" />
+          <div className="absolute top-0 inset-x-0 p-3 safe-t flex items-center gap-2">
+            {back && (
+              <button type="button" onClick={back} aria-label="Back" className="press grid place-items-center w-12 h-12 mt-1 rounded-full bg-white/90 text-[#0f2a20] shrink-0">
+                <Icon name="left" />
+              </button>
+            )}
+            <span className="flex-1" />
+            {right}
+          </div>
+          <h1 className="serif text-[2.15rem] text-white absolute left-4 right-4 bottom-3" style={{ textShadow: '0 1px 10px rgb(0 0 0 / 0.55)' }}>{title}</h1>
+        </div>
+        {sub && <p className="text-ink2 px-4 mt-3">{sub}</p>}
+      </header>
+    )
+  }
   return (
     <header className="safe-t">
       <div className="px-4 pt-4 pb-2">

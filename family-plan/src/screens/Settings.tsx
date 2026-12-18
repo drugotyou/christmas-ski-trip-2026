@@ -11,7 +11,8 @@ import { ago, hm } from '../lib/time'
 import { api, ApiError } from '../sync/backend'
 import { isAdmin } from '../sync/permissions'
 import { flush, pull, signOut, token, useApp, useMe } from '../sync/store'
-import { Avatar, Icon, Note, PageHead, Section, Seg, Sheet, Toggle } from '../ui/kit'
+import { MemberAvatar } from '../ui/bits'
+import { Icon, Note, PageHead, Section, Seg, Sheet, Toggle } from '../ui/kit'
 
 export function Settings() {
   const [, go] = useLocation()
@@ -49,7 +50,7 @@ export function Settings() {
       <PageHead title="Settings" back={() => go('/')} />
       {me && (
         <button type="button" className="press mx-4 mt-2 card p-4 flex items-center gap-3.5 w-[calc(100%-2rem)] text-left" onClick={() => go('/family')}>
-          <Avatar name={me.name} color={me.color} size={52} />
+          <MemberAvatar id={me.id} name={me.name} color={me.color} size={52} />
           <span className="flex-1 min-w-0"><span className="block font-bold text-[1.15rem]">{me.name}</span><span className="block text-ink2">{me.role === 'admin' ? 'Admin: you can change the plan' : 'Family: tick, comment, suggest and vote'}</span></span>
           <Icon name="right" className="text-ink2" />
         </button>

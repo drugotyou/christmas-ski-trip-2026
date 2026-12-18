@@ -33,7 +33,7 @@ export function Move() {
   const known = useMemo(() => days.reduce((s, d) => s + movement(d.blocks).cost, 0), [days])
   return (
     <div data-testid="move">
-      <PageHead title="Move" sub="How to get everyone there and home each day, with parking, lifts, buses and taxis." back={() => go('/')} />
+      <PageHead title="Move" photo="valthorens" sub="How to get everyone there and home each day, with parking, lifts, buses and taxis." back={() => go('/')} />
       <div className="mt-2"><DayChips days={days} value={date} onChange={setDate} today={now.date} /></div>
       {day && (
         <div className="mx-4 mt-3 card p-4" data-testid="move-day">
@@ -113,7 +113,7 @@ export function Dress() {
   )
   return (
     <div data-testid="dress">
-      <PageHead title="Dress" sub="What to wear for each part of the day, person by person." back={() => go('/')} />
+      <PageHead title="Dress" photo="meribel" sub="What to wear for each part of the day, person by person." back={() => go('/')} />
       <div className="mt-2"><DayChips days={days} value={date} onChange={setDate} today={now.date} /></div>
       {day && (
         <Section title={`For ${shortDate(day.date)}`}>
@@ -146,7 +146,7 @@ export function Packing() {
   const count = (l: (typeof lists)[number]) => l.items.filter((i) => done.get(`ptick:${l.key}:${i.id}`)?.done).length
   return (
     <div data-testid="packing">
-      <PageHead title="Packing" sub="One list each, plus Aston and the car. Tick as you pack: everyone sees it." back={() => go('/')} />
+      <PageHead title="Packing" photo="latania" sub="One list each, plus Aston and the car. Tick as you pack: everyone sees it." back={() => go('/')} />
       <div className="hscroll noscroll mt-2" role="tablist" aria-label="Whose list">
         {lists.map((l) => <Chip key={l.key} on={cur.key === l.key} onClick={() => setWho(l.key)}>{l.name} <span className="num">{count(l)}/{l.items.length}</span></Chip>)}
       </div>

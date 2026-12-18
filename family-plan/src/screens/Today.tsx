@@ -9,8 +9,10 @@ import { currentBlock, endOf, leaveAt, nextBlock, travelMin } from '../lib/timel
 import { isAdmin } from '../sync/permissions'
 import { useApp, useDocs, useMe } from '../sync/store'
 import type { Day } from '../sync/types'
-import { LiveLinks, SyncPill } from '../ui/bits'
-import { Avatar, Icon, TYPE_ICON, typeColor } from '../ui/kit'
+import { LiveLinks, MemberAvatar, SyncPill } from '../ui/bits'
+import { ArtTile } from '../ui/art'
+import { Icon, typeColor } from '../ui/kit'
+import { Bento, Greeting, Snow } from './Bento'
 import { ApproveRow, ConflictsCard, DayHeader, DriverPicker, LastLiftRow, MoveCard, ShareSheet, SuggestionsCard } from './DayParts'
 import { AddBlockSheet, Timeline } from './Timeline'
 
@@ -23,7 +25,7 @@ function NowNext({ day, nowMin, isToday }: { day: Day; nowMin: number; isToday: 
     <div className="mx-4 card overflow-hidden" data-testid="now-next">
       {live && (
         <div className="p-4 flex gap-3 items-center" style={typeColor(live.type)}>
-          <span className="grid place-items-center w-12 h-12 rounded-2xl shrink-0 text-white" style={{ background: 'var(--tc)' }}><Icon name={TYPE_ICON[live.type]} size={26} /></span>
+          <ArtTile name={live.type} size={52} />
           <div className="min-w-0">
             <p className="font-bold text-[0.95rem]" style={{ color: 'var(--tc)' }}>Now{live.dur ? <>, until <span className="num">{hm(endOf(live))}</span></> : null}</p>
             <p className="font-bold text-[1.22rem] leading-snug">{live.title}</p>
@@ -32,7 +34,7 @@ function NowNext({ day, nowMin, isToday }: { day: Day; nowMin: number; isToday: 
       )}
       {nxt && (
         <div className={`p-4 flex gap-3 items-center ${live ? 'border-t border-line' : ''}`} style={typeColor(nxt.type)}>
-          <span className="grid place-items-center w-12 h-12 rounded-2xl shrink-0 bg-surface2" style={{ color: 'var(--tc)' }}><Icon name={TYPE_ICON[nxt.type]} size={26} /></span>
+          <ArtTile name={nxt.type} size={52} />
           <div className="min-w-0">
             <p className="font-bold text-[0.95rem] text-ink2">{isToday ? <>Next at <span className="num">{nxt.label ?? hm(nxt.start)}</span>{nxt.start - nowMin > 0 && nxt.start - nowMin < 600 ? `, in ${dur(nxt.start - nowMin)}` : ''}</> : <>First up at <span className="num">{nxt.label ?? hm(nxt.start)}</span></>}</p>
             <p className="font-bold text-[1.12rem] leading-snug">{nxt.title}</p>
@@ -53,7 +55,7 @@ function FamilyStrip() {
   return (
     <Link href="/family" className="press mx-4 card px-4 py-3 flex items-center gap-3" data-testid="family-strip">
       <span className="flex -space-x-2">
-        {members.slice(0, 5).map((m) => <Avatar key={m.id} name={m.name} color={m.color} size={38} ring={app.presence.includes(m.id)} />)}
+        {members.slice(0, 5).map((m) => <MemberAvatar key={m.id} id={m.id} name={m.name} color={m.color} size={38} ring={app.presence.includes(m.id)} />)}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold">{members.filter((m) => app.presence.includes(m.id)).length} of {members.length} online</span>
@@ -86,18 +88,21 @@ export function Today() {
   return (
     <div data-testid="today">
       <DayHeader day={day} tall>
+        <Snow />
         <div className="absolute top-0 inset-x-0 p-3 safe-t flex items-center gap-2">
           <span className="tag !bg-white/90 !text-[#0f2a20] mt-2" data-testid="trip-when">{when}</span>
           <span className="flex-1" />
           <span className="mt-2"><SyncPill /></span>
-          {me && <Link href="/settings" aria-label="Settings and my profile" className="press mt-2 rounded-full" style={{ boxShadow: '0 0 0 3px rgb(255 255 255 / 0.9)' }}><Avatar name={me.name} color={me.color} size={40} /></Link>}
+          {me && <Link href="/settings" aria-label="Settings and my profile" className="press mt-2 rounded-full" style={{ boxShadow: '0 0 0 3px rgb(255 255 255 / 0.9)' }}><MemberAvatar id={me.id} name={me.name} color={me.color} size={40} /></Link>}
         </div>
       </DayHeader>
 
       <div className="space-y-3.5 mt-4">
+        <Greeting day={day} mode={isToday ? 'today' : now.date > trip.end ? 'after' : 'before'} />
         <NowNext day={day} nowMin={now.min} isToday={isToday} />
         <ConflictsCard day={day} editable={admin} />
         <SuggestionsCard />
+        <Bento day={day} />
         <LastLiftRow day={day} />
         {day.blocks.some((b) => b.tags?.includes('alcohol')) && <div className="mx-4 card p-4"><DriverPicker date={day.date} /></div>}
 

@@ -6,6 +6,7 @@ import { usePeople } from '../lib/select'
 import { api, ApiError } from '../sync/backend'
 import { join, joinWithKey, pull, saveProfile, signOut, token, useApp } from '../sync/store'
 import type { Doc } from '../sync/types'
+import { ArtTile, type ArtName } from '../ui/art'
 import { Avatar, Icon, Note } from '../ui/kit'
 
 export const COLORS = ['#1f5a41', '#b03a5b', '#1d6fa5', '#b4763a', '#6a4fb3', '#c0472b', '#0f7a80', '#51616f']
@@ -26,11 +27,11 @@ function codeFromUrl(loc: string): string {
   return (fromPath || q || (/^[A-Za-z0-9-]{6,24}$/.test(h) ? h : '') || '').toUpperCase()
 }
 
-const TOUR = [
-  { icon: 'check', title: 'Tick as you go', text: 'Tap the circle on any step when it is done. Everyone sees who ticked it and when.' },
-  { icon: 'days', title: 'One day at a time', text: 'Swipe left and right between days. Today opens first, with what is happening now.' },
-  { icon: 'chat', title: 'Talk in the day chat', text: 'Each day has its own chat for photos, votes and ideas. Dru approves changes to the plan.' },
-  { icon: 'offline', title: 'Works with no signal', text: 'The plan lives on your phone. Ticks and messages you make in a lift are sent when signal comes back.' },
+const TOUR: { icon: string; art: ArtName; tone: 'sun' | 'sky' | 'berry' | 'wood'; title: string; text: string }[] = [
+  { icon: 'check', art: 'ticket', tone: 'sun', title: 'Tick as you go', text: 'Tap the circle on any step when it is done. Everyone sees who ticked it and when.' },
+  { icon: 'days', art: 'peak', tone: 'sky', title: 'One day at a time', text: 'Swipe left and right between days. Today opens first, with what is happening now.' },
+  { icon: 'chat', art: 'camera', tone: 'berry', title: 'Talk in the day chat', text: 'Each day has its own chat for photos, votes and ideas. Dru approves changes to the plan.' },
+  { icon: 'offline', art: 'home', tone: 'wood', title: 'Works with no signal', text: 'The plan lives on your phone. Ticks and messages you make in a lift are sent when signal comes back.' },
 ]
 
 export function Join({ start, done }: { start: () => void; done: () => void }) {
@@ -125,7 +126,7 @@ export function Join({ start, done }: { start: () => void; done: () => void }) {
         <div ref={tour} className="daysnap noscroll flex-1" onScroll={(e) => { const el = e.currentTarget; clearTimeout(settle.current); settle.current = setTimeout(() => setPage(Math.round(el.scrollLeft / Math.max(1, el.clientWidth))), 110) }}>
           {TOUR.map((t) => (
             <section key={t.title} className="px-7 flex flex-col justify-center">
-              <span className="grid place-items-center w-20 h-20 rounded-[1.6rem] bg-pinesoft text-pine"><Icon name={t.icon} size={40} stroke={2.2} /></span>
+              <ArtTile name={t.art} tone={t.tone} size={112} />
               <h1 className="serif text-[2.15rem] mt-6">{t.title}</h1>
               <p className="text-[1.12rem] mt-3 text-ink2">{t.text}</p>
             </section>

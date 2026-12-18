@@ -28,7 +28,7 @@ export function Advisor() {
   const day = days.find((x) => x.date === d)
   return (
     <div data-testid="advisor">
-      <PageHead title="Advisor" back={() => go('/')} />
+      <PageHead title="Advisor" photo="forest" back={() => go('/')} />
       <div className="mx-4"><Note>Fixed rules over the research saved on 18 December. It is not a live AI and it cannot check the internet. Open the sources for anything that matters.</Note></div>
       <div className="px-4 mt-3"><Seg<Tab> label="Section" value={tab} onChange={setTab} options={[{ v: 'day', t: 'Day' }, { v: 'replan', t: 'Replan' }, { v: 'cuts', t: 'Money' }, { v: 'ask', t: 'Ask' }]} /></div>
       {tab !== 'cuts' && <div className="mt-3"><DayChips days={days} value={d} onChange={setDate} today={now.date} /></div>}

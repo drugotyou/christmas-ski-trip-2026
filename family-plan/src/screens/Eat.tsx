@@ -11,6 +11,7 @@ import { slotSuffix, token, useData, useMe } from '../sync/store'
 import { toast } from '../lib/bus'
 import type { Guide, Rest } from '../sync/types'
 import { Comments, CopyBlock, DayChips, Fact, StatusTag, VoteBar } from '../ui/bits'
+import { ArtTile, restArt, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
 import { TaskSheet } from './Friend'
 
@@ -58,7 +59,7 @@ export function Eat() {
 
   return (
     <div data-testid="eat">
-      <PageHead title="Eat" sub="Every table from the plan and the research, with its source." />
+      <PageHead title="Eat" photo="bozel" sub="Every table from the plan and the research, with its source." />
       <div className="px-4 mt-1"><Seg label="Section" value={seg} onChange={setSeg} options={[{ v: 'all', t: 'Restaurants' }, { v: 'best', t: 'Best of' }, { v: 'brief', t: 'Brief' }]} /></div>
 
       {seg === 'all' && (
@@ -115,6 +116,7 @@ function RestCard({ r, onOpen }: { r: R; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`rest-${r.id.slice(5)}`}>
       <div className="flex items-start gap-3">
+        <ArtTile name={restArt(r.cuisine, r.slope)} tone={toneFor(r.name)} size={54} />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.14rem] leading-snug">{r.name}</p>
           <p className="text-ink2">{r.village}</p>

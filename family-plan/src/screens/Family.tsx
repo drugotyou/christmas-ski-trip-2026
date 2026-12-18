@@ -8,8 +8,9 @@ import { copyText, shareText } from '../lib/share'
 import { ago, clock, shortDate } from '../lib/time'
 import { api, type Invite } from '../sync/backend'
 import { isAdmin } from '../sync/permissions'
-import { getData, put, remove, saveProfile, slotSuffix, token, uid, useApp, useDocs, useMe } from '../sync/store'
+import { getData, patch, put, remove, saveProfile, slotSuffix, token, uid, useApp, useData, useDocs, useMe } from '../sync/store'
 import type { Day } from '../sync/types'
+import { MemberAvatar } from '../ui/bits'
 import { Avatar, Chip, Empty, Icon, Note, PageHead, Section, Seg, Sheet } from '../ui/kit'
 import { DriverPicker } from './DayParts'
 import { FriendLink } from './Eat'
@@ -38,7 +39,7 @@ export function Family() {
   const [seg, setSeg] = useState<'people' | 'chat'>(() => (q.get('seg') === 'chat' || q.get('ch') ? 'chat' : 'people'))
   return (
     <div data-testid="family">
-      <PageHead title="Family" sub={seg === 'chat' ? undefined : 'Who is in, who is where, and the link to bring someone else in.'} />
+      <PageHead title="Family" photo={seg === 'chat' ? undefined : 'fireworks'} sub={seg === 'chat' ? undefined : 'Who is in, who is where, and the link to bring someone else in.'} />
       <div className="px-4 mt-1"><Seg label="Section" value={seg} onChange={setSeg} options={[{ v: 'people', t: 'People' }, { v: 'chat', t: 'Chat' }]} /></div>
       {seg === 'people' ? <People /> : <Chat initial={q.get('ch') ?? undefined} />}
     </div>
@@ -63,7 +64,7 @@ function People() {
   const titles = useMemo(() => new Map(days.flatMap((d) => d.blocks.map((b) => [b.id, b.title] as const))), [days])
   const recent = useMemo(() => ticks.filter((t) => t.data.done).sort((a, b) => b.data.at.localeCompare(a.data.at)).slice(0, 6), [ticks])
   const today = days.find((d) => d.date === now.date) ?? days[0]
-  const setStatus = (text: string) => { if (!me) return; put(`status:${me.id}`, { text: mine === text ? '' : text, at: new Date().toISOString() }); buzz(8) }
+  const setStatus = (text: string) => { if (!me) return; patch(`status:${me.id}`, { text: mine === text ? '' : text, at: new Date().toISOString() }); buzz(8) }
   const family = members.filter((m) => m.role !== 'friend')
   const friends = members.filter((m) => m.role === 'friend')
 
@@ -98,7 +99,7 @@ function People() {
             <ul className="mx-4 card divide-y divide-line">
               {recent.map((t) => (
                 <li key={t.id} className="px-4 py-3 flex items-center gap-3">
-                  <Avatar name={memberName(t.data.by) === 'You' ? me?.name ?? '?' : memberName(t.data.by)} color={memberColor(t.data.by)} size={34} />
+                  <MemberAvatar id={t.data.by} name={memberName(t.data.by) === 'You' ? me?.name ?? '?' : memberName(t.data.by)} color={memberColor(t.data.by)} size={34} />
                   <span className="min-w-0 flex-1"><span className="block font-semibold truncate">{titles.get(t.id.slice(5)) ?? 'A step'}</span><span className="block text-ink2 text-[0.94rem]">{memberName(t.data.by)}, {ago(t.data.at)}</span></span>
                   <Icon name="check" className="text-pine" stroke={3} />
                 </li>
@@ -124,7 +125,7 @@ function MemberRow({ m, online, status, person, admin, self, onEdit }: { m: Memb
   return (
     <li className="px-4 py-3" data-testid={`member-${m.name}`}>
       <div className="flex items-center gap-3">
-        <Avatar name={m.name} color={m.color} size={44} ring={online} />
+        <MemberAvatar id={m.id} name={m.name} color={m.color} size={44} ring={online} />
         <span className="min-w-0 flex-1">
           <span className="block font-bold">{m.name}{self ? ' (you)' : ''}</span>
           <span className="block text-ink2 text-[0.94rem]">{[m.role === 'admin' ? 'Admin' : m.role === 'friend' ? 'Bookings only' : person ?? 'Family', online ? 'online' : ''].filter(Boolean).join(', ')}</span>
@@ -151,8 +152,30 @@ function ProfileSheet({ onClose }: { onClose: () => void }) {
   const [color, setColor] = useState(me.color)
   const [person, setPerson] = useState<string | null>(me.person)
   const [busy, setBusy] = useState(false)
+  const mine = useData<{ photo?: string }>(`status:${me.id}`)
+  const photoUrl = usePhoto(mine?.photo)
+  const pick = useRef<HTMLInputElement>(null)
+  const [sending, setSending] = useState(false)
+  const onPick = async (f?: File) => {
+    if (!f) return
+    setSending(true)
+    try {
+      const id = await uploadPhoto(f, 360)
+      patch(`status:${me.id}`, { photo: id, at: new Date().toISOString() })
+      toast('Your photo is in.', 'ok')
+    } catch { toast('The photo did not upload. Try again when you have signal.', 'warn') }
+    setSending(false)
+  }
   return (
     <Sheet open onClose={onClose} title="Your profile">
+      <div className="flex items-center gap-4 mb-4">
+        <Avatar name={name || me.name} color={color} size={84} photo={photoUrl} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-soft press" disabled={sending} onClick={() => pick.current?.click()} data-testid="profile-photo"><Icon name="camera" size={19} />{sending ? 'Sending' : mine?.photo ? 'Change photo' : 'Add your photo'}</button>
+          {mine?.photo && <button type="button" className="btn btn-line press" onClick={() => patch(`status:${me.id}`, { photo: undefined, at: new Date().toISOString() })}>Remove</button>}
+        </div>
+        <input ref={pick} type="file" accept="image/*" className="hidden" onChange={(e) => { void onPick(e.target.files?.[0]); e.target.value = '' }} data-testid="profile-file" />
+      </div>
       <label className="block"><span className="font-bold">Name</span><input className="field mt-1.5" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} data-testid="profile-name" /></label>
       <p className="font-bold mt-4">Colour</p>
       <div className="flex flex-wrap gap-2.5 mt-2">
@@ -343,7 +366,7 @@ function Bubble({ id, m, mine, reacts, meId, onOpen, onReact }: { id: string; m:
   const name = memberName(m.by)
   return (
     <div className={`flex gap-2 ${mine ? 'flex-row-reverse' : ''}`} data-testid="msg" data-mine={mine}>
-      {!mine && <Avatar name={name} color={memberColor(m.by)} size={34} />}
+      {!mine && <MemberAvatar id={m.by} name={name} color={memberColor(m.by)} size={34} />}
       <div className={`max-w-[82%] min-w-0 flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
         {!mine && <p className="text-[0.88rem] font-bold text-ink2 px-1">{name}</p>}
         <button type="button" onClick={onOpen} className={`press text-left rounded-[1.3rem] overflow-hidden ${mine ? 'bg-pine text-onpine rounded-br-md' : 'bg-surface rounded-bl-md'}`} style={{ boxShadow: 'var(--shadow)' }} aria-label={`Message from ${name}. Open for reactions`}>

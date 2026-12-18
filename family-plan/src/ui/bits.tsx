@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react'
 import { addComment, castVote, deleteDoc, memberName, setBookState, useComments, useVotes, type BState } from '../lib/select'
+import { usePhoto } from '../lib/photos'
 import { copyText } from '../lib/share'
 import { ago, dayNum, dayShort } from '../lib/time'
 import { isAdmin } from '../sync/permissions'
 import { flush, pull, useApp, useData, useMe } from '../sync/store'
 import { BOOK_LABEL, BOOK_STATUS, type Book, type BookStatus, type Day, type Trip } from '../sync/types'
-import { Icon } from './kit'
+import { Avatar, Icon } from './kit'
 
 export function DayChips({ days, value, onChange, today }: { days: Day[]; value?: string; onChange: (date: string) => void; today?: string }) {
   return (
@@ -144,4 +145,11 @@ export function CopyBlock({ label, text, lang }: { label: string; text: string; 
       <p className="mt-2 select-text whitespace-pre-wrap" lang={lang}>{text}</p>
     </div>
   )
+}
+
+/** A family member's avatar: their own photo when they have added one, otherwise their initial. */
+export function MemberAvatar({ id, name, color, size, ring }: { id?: string | null; name: string; color: string; size?: number; ring?: boolean }) {
+  const photoId = useData<{ photo?: string }>(id ? `status:${id}` : undefined)?.photo
+  const photo = usePhoto(photoId)
+  return <Avatar name={name} color={color} size={size} ring={ring} photo={photo} />
 }

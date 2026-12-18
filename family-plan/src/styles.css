@@ -204,6 +204,49 @@
   .tblock[data-done="true"] { opacity: 0.72; }
   .tblock[data-done="true"] .block-title { text-decoration: line-through; text-decoration-thickness: 2px; }
   .typechip { color: var(--tc); font-weight: 750; font-size: 0.86rem; letter-spacing: 0.01em; }
+
+  /* Illustrations sit on a light tile in every look, so their colours always read. */
+  .arttile { display: grid; place-items: center; flex: none; border-radius: 30%; background: color-mix(in oklab, var(--tc, var(--pine)) 20%, #fff); }
+  .arttile[data-tone="pine"] { background: #dcefe4; }
+  .arttile[data-tone="wood"] { background: #f6e6d2; }
+  .arttile[data-tone="sky"] { background: #dbeef8; }
+  .arttile[data-tone="berry"] { background: #f8dfe4; }
+  .arttile[data-tone="sun"] { background: #fbefc9; }
+  :root[data-theme="sun"] .arttile { background: #fff; border: 2px solid #000; }
+
+  /* Today tiles: four soft blocks of colour, two by two. */
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .tile { position: relative; overflow: hidden; display: flex; flex-direction: column; min-height: 9.2rem; padding: 0.85rem 0.95rem 0.9rem; border-radius: 1.4rem; text-align: left; color: var(--ink); background: color-mix(in oklab, var(--tone, var(--pine)) 20%, var(--surface)); box-shadow: var(--shadow); }
+  .tile[data-tone="sky"] { --tone: #2b7fb8; }
+  .tile[data-tone="wood"] { --tone: #b4763a; }
+  .tile[data-tone="sun"] { --tone: #d9a514; }
+  .tile[data-tone="pine"] { --tone: #1f7a57; }
+  .tile-label { position: relative; font-weight: 800; font-size: 1.02rem; }
+  .tile-value { position: relative; font-weight: 800; font-size: 1.3rem; line-height: 1.15; margin-top: 0.15rem; }
+  .tile-sub { position: relative; font-weight: 600; font-size: 0.92rem; line-height: 1.25; max-width: 52%; }
+  .tile-art { position: absolute; right: 0.55rem; bottom: 0.55rem; }
+  .tile-photo { color: #fff; background: #10261d; }
+  .tile-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .tile-photo .scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.66), rgb(0 0 0 / 0.04) 58%), linear-gradient(to bottom, rgb(0 0 0 / 0.45), rgb(0 0 0 / 0) 40%); }
+  .tile-photo .tile-sub { max-width: 100%; }
+  :root[data-theme="sun"] .tile { background: #fff; border: 2px solid #000; box-shadow: none; }
+
+  /* The active tab sits on a soft pill. */
+  .tabicon { display: grid; place-items: center; width: 3.1rem; height: 1.85rem; border-radius: 999px; transition: background-color 180ms ease-out, transform 320ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .tabicon[data-on] { background: var(--pinesoft); transform: scale(1.06); }
+  :root[data-theme="sun"] .tabicon[data-on] { background: #000; color: #fff; }
+
+  /* A tick answers with a small burst in the colour of the step. */
+  .tickbox { position: relative; }
+  .tickbox[data-pop] { animation: tickpop 420ms cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .tickbox[data-pop]::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 3px solid var(--tc, var(--pine)); animation: tickring 560ms ease-out forwards; pointer-events: none; }
+  .tickbox[data-pop]::before { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; color: var(--tc, var(--pine)); pointer-events: none;
+    box-shadow: 0 -32px currentColor, 23px -23px currentColor, 32px 0 currentColor, 23px 23px currentColor, 0 32px currentColor, -23px 23px currentColor, -32px 0 currentColor, -23px -23px currentColor;
+    animation: tickdots 620ms ease-out forwards; }
+
+  /* Light snowfall over the photo at the top of Today. */
+  .snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+  .snow i { position: absolute; top: -4%; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); animation: snowfall var(--d) linear var(--w) infinite; }
   .grip { touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .gondola { position: absolute; left: 3.72rem; width: 1.8rem; height: 1.8rem; z-index: 2; pointer-events: none; transition: top 600ms cubic-bezier(0.2, 0, 0, 1); }
 
@@ -236,4 +279,15 @@
 @media print {
   .tabbar, .noprint { display: none !important; }
   body { background: #fff; }
+}
+
+@keyframes tickpop { 0% { transform: scale(0.82); } 100% { transform: scale(1); } }
+@keyframes tickring { 0% { transform: scale(0.9); opacity: 0.9; } 100% { transform: scale(1.55); opacity: 0; } }
+@keyframes tickdots { 0% { transform: scale(0.35); opacity: 1; } 70% { opacity: 1; } 100% { transform: scale(1.2); opacity: 0; } }
+@keyframes snowfall { to { transform: translate3d(var(--dx), 19rem, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .snow { display: none; }
+  .tickbox[data-pop], .tickbox[data-pop]::after, .tickbox[data-pop]::before { animation: none; }
+  .tickbox[data-pop]::after, .tickbox[data-pop]::before { display: none; }
+  .tabicon { transition: none; }
 }

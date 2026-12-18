@@ -32,8 +32,8 @@ export async function shrink(file: Blob, max = 1280): Promise<Blob> {
 }
 
 /** Shrinks and uploads a photo. Returns its id, to be stored on the chat message. */
-export async function uploadPhoto(file: Blob): Promise<string> {
-  const blob = await shrink(file)
+export async function uploadPhoto(file: Blob, max = 1280): Promise<string> {
+  const blob = await shrink(file, max)
   const id = uid(24)
   const b64 = await toB64(blob)
   await api.photoPut(token(), id, 'image/jpeg', b64)
@@ -43,20 +43,33 @@ export async function uploadPhoto(file: Blob): Promise<string> {
   return id
 }
 
+const loading = new Map<string, Promise<string | undefined>>()
+/** One request per photo, however many places show it at once. */
+function load(id: string): Promise<string | undefined> {
+  let p = loading.get(id)
+  if (!p) {
+    p = (async () => {
+      let u = (await idbGet('bozel:photo:' + id).catch(() => undefined)) as string | undefined
+      if (!u) {
+        const r = await api.photoGet(token(), id).catch(() => null)
+        if (r) { u = `data:${r.mime};base64,${r.b64}`; void idbSet('bozel:photo:' + id, u).catch(() => {}) }
+      }
+      if (u) mem.set(id, u)
+      loading.delete(id)
+      return u
+    })()
+    loading.set(id, p)
+  }
+  return p
+}
+
 export function usePhoto(id?: string): string | undefined {
   const [url, setUrl] = useState<string | undefined>(id ? mem.get(id) : undefined)
   useEffect(() => {
     if (!id) { setUrl(undefined); return }
     if (mem.has(id)) { setUrl(mem.get(id)); return }
     let live = true
-    void (async () => {
-      let u = (await idbGet('bozel:photo:' + id).catch(() => undefined)) as string | undefined
-      if (!u) {
-        const r = await api.photoGet(token(), id).catch(() => null)
-        if (r) { u = `data:${r.mime};base64,${r.b64}`; void idbSet('bozel:photo:' + id, u).catch(() => {}) }
-      }
-      if (u) { mem.set(id, u); if (live) setUrl(u) }
-    })()
+    void load(id).then((u) => { if (u && live) setUrl(u) })
     return () => { live = false }
   }, [id])
   return url

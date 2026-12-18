@@ -136,7 +136,7 @@ function Tab({ to, label, icon, on, badge }: { to: string; label: string; icon: 
   return (
     <Link href={to} aria-current={on ? 'page' : undefined} data-testid={`tab-${label.toLowerCase()}`}
       className={`press relative flex flex-col items-center justify-center gap-0.5 min-h-[3.7rem] pt-1.5 pb-1 ${on ? 'text-pine' : 'text-ink'}`}>
-      <Icon name={icon} size={25} stroke={on ? 2.5 : 1.9} />
+      <span className="tabicon" data-on={on || undefined}><Icon name={icon} size={25} stroke={on ? 2.5 : 1.9} /></span>
       <span className={`text-[12.5px] leading-none ${on ? 'font-extrabold' : 'font-semibold'}`}>{label}</span>
       {badge}
     </Link>

@@ -7,6 +7,7 @@ import { isAdmin } from '../sync/permissions'
 import { useMe } from '../sync/store'
 import type { Act, ActCat } from '../sync/types'
 import { Comments, DayChips, Fact, VoteBar } from '../ui/bits'
+import { ACT_ART, ArtTile, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
 
 type A = Act & { id: string }
@@ -18,7 +19,6 @@ const CAT: { k: string; t: string; icon: string; cats: ActCat[] }[] = [
   { k: 'event', t: 'Christmas events', icon: 'star', cats: ['event'] },
   { k: 'easy', t: 'Easy days', icon: 'home', cats: ['shop', 'rest', 'other'] },
 ]
-const CAT_ICON: Record<string, string> = { apres: 'glass', spa: 'waves', dogsled: 'paw', horse: 'paw', sledge: 'snow', event: 'star', shop: 'bag', rest: 'home', other: 'star' }
 const RANKS = ['Best party', 'Best family après', 'Best sunset terrace', 'Best late night, Dru and sister only']
 
 interface F { cat: string | null; all: boolean; brother: boolean; mum: boolean; aston: boolean; weather: boolean; book: boolean }
@@ -50,7 +50,7 @@ export function Do() {
 
   return (
     <div data-testid="do">
-      <PageHead title="Do" sub="Après, spa, sledging and Christmas events. Every warning comes from the research." />
+      <PageHead title="Do" photo="huskies" sub="Après, spa, sledging and Christmas events. Every warning comes from the research." />
       <div className="px-4 mt-1"><Seg label="Section" value={seg} onChange={setSeg} options={[{ v: 'all', t: 'Things to do' }, { v: 'apres', t: 'Après guide' }]} /></div>
       {seg === 'all' && (
         <>
@@ -87,7 +87,7 @@ function ActCard({ a, onOpen }: { a: A; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className="press card w-full text-left p-4" data-testid={`act-${a.id.slice(4)}`}>
       <div className="flex items-start gap-3">
-        <span className="grid place-items-center w-11 h-11 rounded-2xl bg-surface2 text-pine shrink-0"><Icon name={CAT_ICON[a.cat] ?? 'star'} /></span>
+        <ArtTile name={ACT_ART[a.cat] ?? 'peak'} tone={toneFor(a.name)} size={54} />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-[1.12rem] leading-snug">{a.name}</p>
           <p className="text-ink2">{a.village}</p>

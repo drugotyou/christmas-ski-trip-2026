@@ -7,6 +7,7 @@ import { dur, hm } from '../lib/time'
 import { addBlock, duplicateBlock, endOf, findConflicts, leaveAt, moveBlock, removeBlock, reorderBlock, setDuration, sortBlocks, travelMin, type Conflict, MAX_START, MIN_START } from '../lib/timeline'
 import { uid, useDoc, useMe } from '../sync/store'
 import { BLOCK_TYPES, TYPE_LABEL, type Block, type BlockType, type Day } from '../sync/types'
+import { ArtTile } from '../ui/art'
 import { Chip, Icon, Note, Sheet, Stepper, Toggle, TYPE_ICON, typeColor } from '../ui/kit'
 
 const PX_PER_MIN = 2
@@ -15,12 +16,14 @@ const rubber = (over: number, dim = 220, c = 0.55) => (over * dim * c) / (dim + 
 function TickBox({ block }: { block: Block }) {
   const tick = useTick(block.id)
   const done = !!tick?.done
+  const [pop, setPop] = useState(false)
   return (
     <button type="button" role="checkbox" aria-checked={done} aria-label={`${done ? 'Untick' : 'Tick'}: ${block.title}`}
-      className="tickbox press" style={typeColor(block.type)}
+      className="tickbox press" style={typeColor(block.type)} data-pop={pop || undefined}
       onClick={(e) => {
         e.stopPropagation()
         setTick(block.id, !done)
+        if (!done) { setPop(true); setTimeout(() => setPop(false), 700) }
         buzz(done ? 6 : [10, 30, 14])
         if (!done) toast(`Done: ${block.title.slice(0, 38)}`, 'ok', { label: 'Undo', run: () => setTick(block.id, false) })
       }}>
@@ -206,10 +209,10 @@ function BlockCard({ b, lifted, onOpen }: { b: Block; lifted: boolean; onOpen: (
   const done = !!tick?.done
   return (
     <div role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen() } }}
-      className="tblock press flex-1 min-w-0 px-3.5 py-3 flex gap-3 items-start text-left" data-done={done} data-testid={`block-${b.id}`} style={lifted ? { boxShadow: 'var(--shadow-lift)' } : undefined}>
+      className="tblock press flex-1 min-w-0 px-3 py-3 flex gap-2.5 items-start text-left" data-done={done} data-testid={`block-${b.id}`} style={lifted ? { boxShadow: 'var(--shadow-lift)' } : undefined}>
+      <ArtTile name={b.type} size={44} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 typechip">
-          <Icon name={TYPE_ICON[b.type]} size={17} stroke={2.3} />
           <span>{TYPE_LABEL[b.type]}</span>
           {b.dur > 0 && <span className="text-ink2 font-semibold num">{dur(b.dur)}</span>}
         </div>
