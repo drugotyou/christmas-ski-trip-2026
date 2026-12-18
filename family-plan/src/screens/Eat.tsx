@@ -14,7 +14,7 @@ import { Comments, CopyBlock, DayChips, Fact, StatusTag, VoteBar } from '../ui/b
 import { ArtTile, restArt, toneFor } from '../ui/art'
 import { Chip, Empty, Icon, mapsUrl, Note, PageHead, Seg, Sheet, Sources, Tbc, tel } from '../ui/kit'
 import { TaskSheet } from './Friend'
-import { tr } from '../i18n'
+import { getLang, tr } from '../i18n'
 
 type R = Rest & { id: string }
 const AREA: Record<string, string> = { courchevel: tr('Courchevel'), latania: tr('La Tania'), meribel: tr('Méribel'), valthorens: tr('Val Thorens'), bozel: tr('Bozel') }
@@ -129,7 +129,7 @@ function RestCard({ r, onOpen }: { r: R; onOpen: () => void }) {
       <div className="flex flex-wrap gap-1.5 mt-2.5">
         {r.inPlan && <span className="tag tag-pine">{tr('In the plan:')} {r.inPlan}</span>}
         {r.ranks?.map((k) => <span key={k} className="tag tag-wood"><Icon name="star" size={13} />{k}</span>)}
-        <span className="tag">{r.meals.map((m) => (m === 'lunch' ? tr('Lunch') : tr('Dinner'))).join(' and ')}</span>
+        <span className="tag">{r.meals.map((m) => (m === 'lunch' ? tr('Lunch') : tr('Dinner'))).join(getLang() === 'it' ? ' e ' : ' and ')}</span>
         <span className={`tag ${r.priceMax == null && r.priceMin == null ? 'tag-warn' : ''}`}>{r.priceMax != null || r.priceMin != null ? priceText(r) : tr('Price: to confirm')}</span>
         <span className={`tag ${r.dog === 'unknown' ? 'tag-warn' : ''}`}><Icon name="paw" size={13} />{r.dog === 'yes' ? tr('Dogs welcome') : r.dog === 'no' ? tr('No dogs') : tr('Dog: to confirm')}</span>
         {r.driveMin != null && <span className="tag num"><Icon name="car" size={13} />{r.driveMin} {tr('min from Bozel')}</span>}
