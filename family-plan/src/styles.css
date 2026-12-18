@@ -199,8 +199,8 @@
   :root[data-theme="sun"] .cable { background: #000; }
   .station { position: absolute; left: 4.05rem; top: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--surface); border: 4px solid var(--tc, var(--pine)); z-index: 1; }
   .station[data-done="true"] { background: var(--tc, var(--pine)); }
-  .tblock { background: color-mix(in oklab, var(--tc) var(--tint), var(--surface)); border-radius: 1.15rem; border-left: 6px solid var(--tc); box-shadow: var(--shadow); }
-  :root[data-theme="sun"] .tblock { border: 2px solid #000; border-left: 10px solid var(--tc); }
+  .tblock { background: color-mix(in oklab, var(--tc) var(--tint), var(--surface)); border-radius: 1.15rem; border: 1.5px solid color-mix(in oklab, var(--tc) 34%, var(--surface)); box-shadow: var(--shadow); }
+  :root[data-theme="sun"] .tblock { border: 2px solid #000; }
   .tblock[data-done="true"] { opacity: 0.72; }
   .tblock[data-done="true"] .block-title { text-decoration: line-through; text-decoration-thickness: 2px; }
   .typechip { color: var(--tc); font-weight: 750; font-size: 0.86rem; letter-spacing: 0.01em; }
